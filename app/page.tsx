@@ -53,7 +53,7 @@ const faqs = [
     "Where does my client’s message go?",
     process.env.NEXT_PUBLIC_STATIC
       ? "Your project stays in this tab and survives a refresh. This version reviews messages in your browser."
-      : "Your project stays in this tab and survives a refresh. When available, Gemini is on by default. Clicking Review request sends the message through our server to Google. Remove private details first. Turn off Review with Gemini to keep messages in your browser. Replies use local review unless you switch Gemini on for that reply.",
+      : "Your project stays in this tab and survives a refresh. When available, Gemini is on by default. Clicking Review request or Review changes sends only the displayed message or reply through our server to Google. Remove private details first. Turn off Review with Gemini to keep both local in this tab.",
   ],
   [
     "Can I send the brief to my client?",

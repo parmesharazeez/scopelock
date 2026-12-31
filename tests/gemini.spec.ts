@@ -3,6 +3,7 @@ import { verify } from "../lib/verify";
 import { examples } from "../lib/examples";
 
 const bakery = examples.find((ex) => ex.name === "Bakery")!.text;
+const reply = "Let customers upload a sketch.";
 const buttons = (page: Page) => (name: string) =>
   page.getByRole("button", { name, exact: true });
 async function mockReview(page: Page, status = 200) {
@@ -15,14 +16,17 @@ async function mockReview(page: Page, status = 200) {
     if (status !== 200)
       return route.fulfill({ status, json: { error: "quota" } });
     return route.fulfill({
-      json: verify(body.text, [
-        { sentence: 2, field: "feature", quote: "design a custom cake" },
-      ]),
+      json: verify(
+        body.text,
+        body.text.startsWith(bakery)
+          ? [{ sentence: 2, field: "feature", quote: "design a custom cake" }]
+          : [{ sentence: 1, field: "flow", quote: "upload a sketch" }],
+      ),
     });
   });
   return posts;
 }
-test("Gemini checks submitted requests and edits once and does not automatically send replies", async ({
+test("Gemini checks submitted requests, edits and replies once per review", async ({
   page,
 }) => {
   const posts = await mockReview(page);
@@ -52,17 +56,33 @@ test("Gemini checks submitted requests and edits once and does not automatically
     { text: edit, consent: true },
   ]);
   await btn("Add client reply").click();
-  await expect(
-    page.getByRole("checkbox", { name: "Check this reply with Gemini" }),
-  ).not.toBeChecked();
-  await page
-    .getByLabel("Client reply", { exact: true })
-    .fill("I will send images.");
+  await expect(toggle).toBeChecked();
+  const field = page.getByRole("textbox", {
+    name: "Client reply",
+    exact: true,
+  });
+  const dialog = page.getByRole("dialog");
+  await field.fill(reply);
+  await expect(btn("Review changes")).toHaveAccessibleDescription(
+    /only this reply goes to Google/,
+  );
+  expect(posts).toHaveLength(2);
   await btn("Review changes").click();
-  await expect(page.getByRole("dialog")).toContainText("Local review");
+  await expect(dialog).toContainText("Checked with Gemini");
+  await expect(dialog).toContainText("Gemini suggestion");
+  expect(posts[2]).toEqual({ text: reply, consent: true });
+  const change = dialog.getByRole("checkbox", { name: /upload a sketch/ });
+  await expect(change).not.toBeChecked();
+  await change.check();
+  await expect(btn("Apply changes (1)")).toBeVisible();
+  await btn("Back").click();
+  await field.fill(reply + " No online payments.");
+  await btn("Review changes").click();
+  await expect(change).not.toBeChecked();
+  await expect(btn("Save reply only")).toBeVisible();
   await page.reload();
   await expect(page.getByText("Gemini checked")).toBeVisible();
-  expect(posts).toHaveLength(2);
+  expect(posts).toHaveLength(4);
 });
 test("Gemini opt-out stays in the tab through editing, reload and new requests", async ({
   page,
@@ -78,6 +98,19 @@ test("Gemini opt-out stays in the tab through editing, reload and new requests",
   await expect(
     page.locator(".decision").filter({ hasText: "Main feature" }),
   ).toContainText("Missing");
+  await btn("Add client reply").click();
+  await expect(toggle).not.toBeChecked();
+  await toggle.check();
+  await toggle.uncheck();
+  await page
+    .getByRole("textbox", { name: "Client reply", exact: true })
+    .fill(reply);
+  await btn("Review changes").click();
+  await expect(page.getByRole("dialog")).toContainText("Local review");
+  await page.reload();
+  await btn("Add client reply").click();
+  await expect(toggle).not.toBeChecked();
+  await btn("Close dialog").click();
   await btn("Edit").click();
   await expect(toggle).not.toBeChecked();
   await page.reload();
@@ -101,6 +134,15 @@ test("Gemini quota failure falls back to the submitted local request", async ({
     page.locator(".decision").filter({ hasText: "Budget" }),
   ).toContainText("₹25,000");
   expect(posts).toHaveLength(1);
+  await btn("Add client reply").click();
+  await btn("Use sample reply").click();
+  await btn("Review changes").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Gemini unavailable · Local review");
+  await expect(
+    dialog.getByRole("checkbox", { name: /Exclude from work/ }),
+  ).not.toBeChecked();
+  expect(posts).toHaveLength(2);
 });
 test("Gemini availability failure leaves local review usable", async ({
   page,

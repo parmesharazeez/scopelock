@@ -45,7 +45,7 @@ The browser tests start the local server if needed. Set BASE to a deployed URL w
 
 ## Deployment
 
-The primary demo runs on Vercel with the Next.js preset. Use the Vercel CLI with the linked project to publish changes via vercel deploy --prod. The production demo checks new and edited requests with Gemini by default. Client replies use local review unless the reviewer selects Gemini for that reply.
+The primary demo runs on Vercel with the Next.js preset. Use the Vercel CLI with the linked project to publish changes via vercel deploy --prod. The production demo checks new requests, edits and client replies with Gemini by default. **Review changes** checks just the reply. Select the changes you want to apply or save the reply as a note.
 
 A browser-only export is available via npm run build:static. For project hosting, run NEXT_PUBLIC_BASE_PATH=/scopelock npm run build:static and serve out/ at that path. Static exports omit the optional API. Add an empty .nojekyll to the exported directory when hosting on GitHub Pages.
 
@@ -59,7 +59,7 @@ A browser-only export is available via npm run build:static. For project hosting
 
 ## Optional server integration
 
-Copy .env.example to .env.local and set GEMINI_API_KEY on the server to enable Gemini. **Review request** sends the displayed message to Google through the server when **Review with Gemini** is selected (on by default). Turning it off keeps reviews local for this tab, including after a refresh. Opening a sample or typing does not send the message. The server sends numbered sentences, validates structured output with Zod, checks each quoted span against its cited sentence and labels new suggestions unclear. A timeout or invalid response falls back to local rules. Production uses Gemini 3.1 Flash-Lite. A per-instance guard allows eight Gemini requests per address and 40 total requests per minute on a warm server instance. These limits reset on cold starts and do not span instances. Set provider quotas separately for spend control.
+Copy .env.example to .env.local and set GEMINI_API_KEY on the server to enable Gemini. **Review request** and **Review changes** send only the displayed message or reply to Google through the server when **Review with Gemini** is selected (on by default). Turning it off keeps both requests and replies local for this tab, including after a refresh. Opening a sample or typing does not send the message. The server sends numbered sentences, validates structured output with Zod, checks each quoted span against its cited sentence and labels new suggestions unclear. A timeout or invalid response falls back to local rules. Production uses Gemini 3.1 Flash-Lite. A per-instance guard allows eight Gemini requests per address and 40 total requests per minute on a warm server instance. These limits reset on cold starts and do not span instances. Set provider quotas separately for spend control.
 
 ## Limits and verification
 

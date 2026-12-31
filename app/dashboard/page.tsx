@@ -318,15 +318,10 @@ export default function Page() {
   const [available, enable] = useState<boolean | null>(
     process.env.NEXT_PUBLIC_STATIC ? false : null,
   );
-  const [requestAI, setRequestAI] = useState(true);
-  const [replyAI, setReplyAI] = useState(false);
-  const useAI = available === true && (modal === "reply" ? replyAI : requestAI);
+  const [geminiEnabled, setGeminiEnabled] = useState(true);
+  const useAI = available === true && geminiEnabled;
   function selectReviewMode(enabled: boolean) {
-    if (modal === "reply") {
-      setReplyAI(enabled);
-      return;
-    }
-    setRequestAI(enabled);
+    setGeminiEnabled(enabled);
     try {
       sessionStorage.setItem(reviewModeKey, String(enabled));
     } catch {
@@ -340,7 +335,7 @@ export default function Page() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     try {
-      setRequestAI(sessionStorage.getItem(reviewModeKey) !== "false");
+      setGeminiEnabled(sessionStorage.getItem(reviewModeKey) !== "false");
       const saved = sessionStorage.getItem(storage);
       if (saved) {
         const project: Project = JSON.parse(saved);
@@ -480,8 +475,6 @@ export default function Page() {
     type(s);
     pasteFailed(false);
     show(m);
-    setReplyAI(false);
-    approve([]);
     write("");
     manualReply(open[0] ?? "flow");
   }
@@ -590,6 +583,8 @@ export default function Page() {
           ? "Gemini unavailable · Local review"
           : "Local review",
     );
+    // A new review can change the suggestions even for the same reply.
+    approve([]);
     propose(result);
     show("changes");
   }
@@ -1493,9 +1488,8 @@ export default function Page() {
           {available && (
             <p>
               Try the Bakery sample and select <b>Review request</b>. Gemini
-              checks new and edited requests by default. Switch it off before
-              reviewing to keep the text in your browser. Replies have their own
-              switch, off by default.
+              checks requests and client replies by default. Turn it off before
+              reviewing to keep both local in this tab.
             </p>
           )}
           <h3>2. Resolve open decisions</h3>
@@ -1658,25 +1652,17 @@ export default function Page() {
               <label className="check aiMode">
                 <Sparkles />
                 <span>
-                  <strong>
-                    {modal === "reply"
-                      ? "Check this reply with Gemini"
-                      : "Review with Gemini"}
-                  </strong>
+                  <strong>Review with Gemini</strong>
                   <small id="reviewPrivacy">
                     {useAI
                       ? modal === "reply"
-                        ? "When you click Review changes, only this reply goes to Google."
-                        : "On review, this message goes to Google. Turn off to keep requests local in this tab."
-                      : "The text stays in this browser."}
+                        ? "On review, only this reply goes to Google. Turn off to keep requests and replies local in this tab."
+                        : "On review, this message goes to Google. Turn off to keep requests and replies local in this tab."
+                      : "Requests and replies stay in this tab."}
                   </small>
                 </span>
                 <input
-                  aria-label={
-                    modal === "reply"
-                      ? "Check this reply with Gemini"
-                      : "Review with Gemini"
-                  }
+                  aria-label="Review with Gemini"
                   aria-describedby="reviewPrivacy"
                   type="checkbox"
                   checked={useAI}
