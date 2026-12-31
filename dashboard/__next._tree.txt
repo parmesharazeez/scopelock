@@ -1,6 +1,6 @@
-:HL["/scopelock/_next/static/chunks/3k2siu_mp375c.css","style"]
+:HL["/scopelock/_next/static/chunks/2s931_duek2of.css","style"]
 :HC["/",""]
-:HL["/scopelock/_next/static/chunks/3353nidwlrjux.css","style"]
+:HL["/scopelock/_next/static/chunks/2qq2vf26zp3oz.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"dashboard","h":96,"c":"$Q2"}]]
-0:{"b":"MCSekHEBFeWDtZU4EmF4p","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"jAQbBzasBpFBPC2-m0hL8","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
