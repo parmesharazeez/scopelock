@@ -2,7 +2,7 @@
 
 Codeflux · CodeAtScale Hackathon · Round 2
 
-[Open the live demo](https://parmesharazeez.github.io/scopelock/)
+[Open the live demo](https://scopelock-codeflux.vercel.app/)
 
 ScopeLock helps a freelancer check a website request before quoting. It keeps the client's wording next to eight editable decisions, then turns approved details into a brief and checklist. No signup, account, database or API key is required.
 
@@ -34,6 +34,10 @@ npm run test:e2e
 ~~~
 
 The browser tests start the local server if needed. Set BASE to a deployed URL with a trailing slash to run them against a live app.
+
+## Deployment
+
+The primary demo runs on Vercel with the Next.js preset. Use the Vercel CLI with the linked project to publish changes via vercel deploy --prod. The production demo uses local review.
 
 A browser-only export is available via npm run build:static. For project hosting, run NEXT_PUBLIC_BASE_PATH=/scopelock npm run build:static and serve out/ at that path. Static exports omit the optional API. Add an empty .nojekyll to the exported directory when hosting on GitHub Pages.
 
