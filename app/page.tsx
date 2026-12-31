@@ -1,4 +1,6 @@
 "use client";
+import { getImageProps } from "next/image";
+import { examples } from "../lib/examples";
 import { useState, useRef, useEffect, ReactNode } from "react";
 import {
   ArrowRight,
@@ -22,7 +24,19 @@ import {
   CircleDashed,
   CircleAlert,
   X,
-  GitFork,
+  ChevronDown,
+  Eye,
+  EyeOff,
+  ArrowDownWideNarrow,
+  ClipboardPaste,
+  Camera,
+  CalendarCheck2,
+  Sparkles,
+  LoaderCircle,
+  CakeSlice,
+  ArrowDown,
+  CircleCheck,
+  ChevronLeft,
   Copy,
   Check,
   ArrowLeft,
@@ -39,7 +53,6 @@ import {
 import {
   analyze,
   sample,
-  sampleReply,
   brief,
   info,
   keys,
@@ -59,9 +72,12 @@ type Project = Analysis & {
   tasks?: string;
   checked: number[];
   demo: boolean;
+  ai?: "checked" | "fallback";
 };
 type Tab = "Review" | "Questions" | "Brief";
 type Modal =
+  | "ai"
+  | "samples"
   | "help"
   | "new"
   | "edit"
@@ -104,6 +120,29 @@ const make = (
   questions: {},
   checked: [],
 });
+function artwork(file: string) {
+  const src = (process.env.NEXT_PUBLIC_BASE_PATH || "") + "/" + file;
+  if (process.env.NEXT_PUBLIC_STATIC) return "url(" + src + ")";
+  const { props } = getImageProps({
+    src,
+    alt: "",
+    width: 384,
+    height: file === "paper.png" ? 384 : 216,
+  });
+  if (!props.srcSet) return "url(" + src + ")";
+  return (
+    "image-set(" +
+    props.srcSet
+      .split(", ")
+      .map((candidate) => {
+        const [url, scale] = candidate.split(" ");
+        return 'url("' + url + '") ' + scale;
+      })
+      .join(", ") +
+    ")"
+  );
+}
+const sampleIcons = [ShoppingBag, CalendarCheck2, Camera, CakeSlice];
 const initial = make(sample, undefined, true);
 const storage = "scopelock:tab:v1";
 const stateIcon = {
@@ -244,6 +283,11 @@ function Field({
 export default function Page() {
   const [p, set] = useState<Project>(initial);
   const [tab, go] = useState<Tab>("Review");
+  const [openFirst, sortOpen] = useState(false);
+  const [showMarks, mark] = useState(true);
+  const [editingBody, editBody] = useState(false);
+  const [editingTasks, editTasks] = useState(false);
+  const [pasteError, pasteFailed] = useState(false);
   const [modal, show] = useState<Modal>(null);
   const [filter, filterBy] = useState<Status | "All">("All");
   const [active, hover] = useState<Key>();
@@ -256,6 +300,7 @@ export default function Page() {
   const [ready, loaded] = useState(false);
   const [available, enable] = useState(false);
   const [useAI, opt] = useState(false);
+  const [replyEngine, replyReviewed] = useState("");
   const [busy, wait] = useState(false);
   const [manual, manualReply] = useState<Key>("flow");
   const [value, write] = useState("");
@@ -287,11 +332,38 @@ export default function Page() {
   }
   function navigate(t: Tab) {
     go(t);
+    editTasks(false);
+    editBody(false);
     filterBy("All");
     hover(undefined);
     window.scrollTo(0, 0);
   }
   const { items } = p;
+  const sampleIndex = examples.findIndex(
+    (example) => example.text === p.request,
+  );
+  const sampleForProject = examples[sampleIndex];
+  const sortedKeys = openFirst
+    ? [...keys].sort(
+        (a, b) =>
+          Number(items[a].status === "Confirmed") -
+          Number(items[b].status === "Confirmed"),
+      )
+    : keys;
+  const visible = sortedKeys.filter(
+    (k) => filter === "All" || items[k].status === filter,
+  );
+  const position = visible.indexOf(key);
+  async function pasteRequest() {
+    try {
+      const pasted = await navigator.clipboard.readText();
+      if (!pasted.trim() || pasted.length > 5000) throw new Error();
+      type(pasted);
+      pasteFailed(false);
+    } catch {
+      pasteFailed(true);
+    }
+  }
   const { labels, questions, pair, store, booking } = info(items);
   const { open, body, tasks } = brief(p);
   const score = 8 - open.length;
@@ -324,6 +396,7 @@ export default function Page() {
   ) : null;
   function start(m: Modal, s = "") {
     type(s);
+    pasteFailed(false);
     show(m);
     opt(false);
     approve([]);
@@ -340,27 +413,64 @@ export default function Page() {
   }
   function replace(project: Project) {
     set(project);
+    mark(true);
+    sortOpen(false);
     navigate("Review");
     show(null);
   }
   async function review() {
     wait(true);
     let result = analyze(text.trim());
-    if (useAI)
+    let engine: Project["ai"];
+    if (useAI || modal === "ai")
       try {
         const res = await fetch("/api/analyze", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: text.trim(), consent: true }),
+          signal: AbortSignal.timeout(22000),
         });
         if (!res.ok) throw Error();
         result = await res.json();
+        engine = "checked";
       } catch {
-        flash("Gemini unavailable. Used local review instead.");
+        engine = "fallback";
+        flash("Gemini unavailable. Local review is still available.");
       }
     wait(false);
+    if (modal === "ai") {
+      const next = { ...items };
+      const added = keys.filter(
+        (k) =>
+          items[k].status === "Missing" &&
+          result.items[k].reason.startsWith("Gemini"),
+      );
+      for (const k of added) next[k] = result.items[k];
+      set({ ...p, items: next, ai: engine });
+      if (engine === "checked") {
+        filterBy("All");
+        flash(
+          added.length
+            ? "Gemini suggested " +
+                added
+                  .map((k) => info(next).labels[k].toLowerCase())
+                  .join(", ") +
+                ". Check the highlighted wording."
+            : "Gemini found no additional decisions.",
+        );
+      }
+      show(null);
+      return;
+    }
     if (modal !== "reply") {
-      replace(make(text.trim(), result, text.trim() === sample));
+      replace({
+        ...make(
+          text.trim(),
+          result,
+          examples.some((ex) => ex.text === text.trim()),
+        ),
+        ai: engine,
+      });
       return;
     }
     for (const k of keys) {
@@ -378,6 +488,13 @@ export default function Page() {
     }
     result.exclusions = result.exclusions.filter(
       (s) => !p.exclusions.includes(s),
+    );
+    replyReviewed(
+      engine === "checked"
+        ? "Checked with Gemini"
+        : engine === "fallback"
+          ? "Gemini unavailable · Local review"
+          : "Local review",
     );
     propose(result);
     show("changes");
@@ -420,7 +537,9 @@ export default function Page() {
       items: updated,
       exclusions,
       replies: [...p.replies, text.trim()],
-      questions: {},
+      questions: Object.fromEntries(
+        Object.entries(p.questions).filter(([k]) => !approved.includes(k)),
+      ),
     });
     flash(
       approved.length
@@ -497,17 +616,51 @@ export default function Page() {
     );
   const compareButton = (
     <button className="compare" onClick={() => show("pair")}>
-      <span className="compareIcon">
-        <GitFork />
-      </span>
-      <span>
-        <strong>Two-build test</strong>
+      <span className="compareCopy">
+        <strong>
+          Two-build test <ArrowUpRight />
+        </strong>
         <small>
-          Compare two ways to build {store ? "ordering" : "booking"}
+          {store
+            ? "WhatsApp or website checkout?"
+            : "Booking request or instant reservation?"}
         </small>
+        <span className="compareAction">
+          Compare options <ArrowRight />
+        </span>
       </span>
-      <ArrowUpRight />
+      <span
+        aria-hidden="true"
+        className={"art " + (store ? "cartArt" : "glassArt")}
+        style={{ backgroundImage: artwork(store ? "cart.png" : "paper.png") }}
+      />
     </button>
+  );
+  const sampleChoices = (
+    <div className="sampleChoices">
+      {examples.map((example, i) => {
+        const Icon = sampleIcons[i];
+        return (
+          <button
+            key={example.name}
+            aria-pressed={
+              modal === "samples" ? i === sampleIndex : text === example.text
+            }
+            onClick={() => {
+              if (modal === "samples") start("new", example.text);
+              else type(example.text);
+            }}
+          >
+            <Icon />
+            <span>
+              <strong>{example.name}</strong>
+              <small>{example.focus}</small>
+            </span>
+            {modal === "samples" && <ChevronRight />}
+          </button>
+        );
+      })}
+    </div>
   );
   const replyButton = (
     <button className="outline full" onClick={() => start("reply")}>
@@ -537,6 +690,11 @@ export default function Page() {
               >
                 <Icon />
                 {name}
+                {name === "Questions" && open.length > 0 && (
+                  <span aria-hidden="true" className="navCount">
+                    {open.length}
+                  </span>
+                )}
               </button>
             ))}
           </nav>
@@ -568,42 +726,66 @@ export default function Page() {
             >
               <PenLine size={17} />
             </button>
-            {p.demo && <span className="sample">Sample</span>}
+            {p.demo && (
+              <button
+                className="sample"
+                aria-label="Switch sample project"
+                onClick={() => show("samples")}
+              >
+                Sample
+                <ChevronDown />
+              </button>
+            )}
           </div>
-          {tab === "Review" ? (
-            <button
-              className="primary"
-              onClick={() => navigate(open.length ? "Questions" : "Brief")}
-            >
-              {open.length ? "Client questions" : "View brief"}
-              <ArrowRight />
-            </button>
-          ) : tab === "Questions" ? (
-            <button className="primary" onClick={() => navigate("Brief")}>
-              View brief
-              <ArrowRight />
-            </button>
-          ) : (
-            <button className="primary" onClick={download}>
-              <Download />
-              Download brief
-            </button>
-          )}
+          <div className="pageActions">
+            {tab === "Review" && (
+              <button
+                className="jump outline"
+                onClick={() => document.getElementById("review")?.focus()}
+              >
+                Decisions <ArrowDown />
+              </button>
+            )}
+            {tab === "Review" ? (
+              <button
+                className="primary"
+                onClick={() => navigate(open.length ? "Questions" : "Brief")}
+              >
+                {open.length ? "Client questions" : "View brief"}
+                <ArrowRight />
+              </button>
+            ) : tab === "Questions" ? (
+              <button className="primary" onClick={() => navigate("Brief")}>
+                View brief
+                <ArrowRight />
+              </button>
+            ) : (
+              <button className="primary" onClick={download}>
+                <Download />
+                Download brief
+              </button>
+            )}
+          </div>
         </div>
         <div className={"columns " + tab}>
           <aside>
             <div
               className="progress"
-              style={{
-                backgroundImage:
-                  "url(" +
-                  (process.env.NEXT_PUBLIC_BASE_PATH || "") +
-                  "/lock.png)",
-              }}
               aria-label={score + " of 8 decisions confirmed"}
             >
+              <span
+                className={
+                  "scoreArt " + (tab === "Questions" ? "paperArt" : "lockArt")
+                }
+                aria-hidden="true"
+                style={{
+                  backgroundImage: artwork(
+                    tab === "Questions" ? "paper.png" : "lock.png",
+                  ),
+                }}
+              />
               <div className="eyebrow">Scope clarity</div>
-              <div className="score">
+              <div className="score" key={score}>
                 {score}
                 <span>/ 8</span>
               </div>
@@ -630,26 +812,36 @@ export default function Page() {
                       Edit
                     </button>
                   </div>
-                  <Evidence
-                    items={items}
-                    text={p.request}
-                    select={decision}
-                    active={active}
-                  />
-                  {p.replies.map((s, i) => (
-                    <div key={i} className="reply">
-                      <div className="eyebrow">Reply {i + 1}</div>
-                      <Evidence
-                        items={items}
-                        text={s}
-                        active={active}
-                        select={decision}
-                      />
-                    </div>
-                  ))}
+                  <div className={showMarks ? "marked" : "unmarked"}>
+                    <Evidence
+                      items={items}
+                      text={p.request}
+                      select={decision}
+                      active={active}
+                    />
+                    {p.replies.map((s, i) => (
+                      <div key={i} className="reply">
+                        <div className="eyebrow">Reply {i + 1}</div>
+                        <Evidence
+                          items={items}
+                          text={s}
+                          active={active}
+                          select={decision}
+                        />
+                      </div>
+                    ))}
+                  </div>
                   <div className="legend">
                     <span>Confirmed</span>
                     <span>Unclear</span>
+                    <button
+                      className="plain"
+                      aria-pressed={showMarks}
+                      onClick={() => mark(!showMarks)}
+                    >
+                      {showMarks ? <EyeOff /> : <Eye />}
+                      {showMarks ? "Hide" : "Show"} highlights
+                    </button>
                   </div>
                   {replyButton}
                 </section>
@@ -685,13 +877,29 @@ export default function Page() {
           <div className="mainCol">
             {tab === "Review" && (
               <>
-                <section className="card review">
+                <section id="review" tabIndex={-1} className="card review">
                   <div className="reviewHead">
-                    <h2>
-                      <ScanSearch />
-                      Scope review
-                    </h2>
-                    <div className="filters">
+                    <div className="row">
+                      <h2>
+                        <ScanSearch />
+                        Scope review
+                      </h2>
+                      {available && (
+                        <button
+                          className="geminiBtn"
+                          aria-label="Check with Gemini"
+                          onClick={() => start("ai", p.request)}
+                        >
+                          <Sparkles />
+                          {p.ai === "checked"
+                            ? "Gemini checked"
+                            : p.ai === "fallback"
+                              ? "Retry Gemini"
+                              : "Check with Gemini"}
+                        </button>
+                      )}
+                    </div>
+                    <div className="filters" aria-label="Filter decisions">
                       {(["All", ...states] as const).map((s) => (
                         <button
                           key={s}
@@ -709,38 +917,57 @@ export default function Page() {
                           </span>
                         </button>
                       ))}
+                      <button
+                        className="plain sort"
+                        aria-label="Open first"
+                        title="Show open decisions first"
+                        aria-pressed={openFirst}
+                        onClick={() => {
+                          filterBy("All");
+                          sortOpen(!openFirst);
+                        }}
+                      >
+                        <ArrowDownWideNarrow />
+                        <span>Open first</span>
+                      </button>
                     </div>
                   </div>
                   <div className="decisions">
-                    {keys
-                      .filter(
-                        (k) => filter === "All" || items[k].status === filter,
-                      )
-                      .map((k) => {
-                        const f = items[k],
-                          Icon = icons[k];
-                        return (
-                          <button
-                            key={k}
-                            className="decision"
-                            onFocus={() => hover(k)}
-                            onBlur={() => hover(undefined)}
-                            onMouseEnter={() => hover(k)}
-                            onMouseLeave={() => hover(undefined)}
-                            onClick={() => decision(k)}
-                          >
-                            <span className="tile">
-                              <Icon />
-                            </span>
-                            <span className="details">
-                              <strong>{labels[k]}</strong>
-                              <small>{description(k)}</small>
-                            </span>
-                            <Badge status={f.status} />
-                            <ChevronRight className="chevron" />
-                          </button>
-                        );
-                      })}
+                    {visible.map((k) => {
+                      const f = items[k],
+                        Icon = icons[k];
+                      return (
+                        <button
+                          key={k}
+                          className={
+                            "decision " + (active === k ? "traced" : "")
+                          }
+                          onFocus={() => hover(k)}
+                          onBlur={() => hover(undefined)}
+                          onMouseEnter={() => hover(k)}
+                          onMouseLeave={() => hover(undefined)}
+                          onClick={() => decision(k)}
+                        >
+                          <span className="tile">
+                            <Icon />
+                          </span>
+                          <span className="details">
+                            <strong>
+                              {labels[k]}{" "}
+                              {f.reason.startsWith("Gemini") && (
+                                <Sparkles
+                                  className="aiHint"
+                                  aria-label="Gemini suggestion"
+                                />
+                              )}
+                            </strong>
+                            <small>{description(k)}</small>
+                          </span>
+                          <Badge status={f.status} />
+                          <ChevronRight className="chevron" />
+                        </button>
+                      );
+                    })}
                     {filter !== "All" &&
                       !keys.some((k) => items[k].status === filter) && (
                         <p className="empty">
@@ -777,7 +1004,7 @@ export default function Page() {
               </>
             )}
             {tab === "Questions" && (
-              <section className="card pad">
+              <section className="card pad qPanel">
                 <div className="row">
                   <h2>
                     <MessagesSquare />
@@ -794,7 +1021,7 @@ export default function Page() {
                 </div>
                 <p>
                   {open.length
-                    ? "Ask the highest-impact questions first. Edit any question before copying."
+                    ? "The questions that affect the most work come first. Edit any line before copying."
                     : "All decisions confirmed. Your brief is ready to review."}
                 </p>
                 {open.map((k, i) => (
@@ -803,6 +1030,7 @@ export default function Page() {
                       <strong>
                         <span>{String(i + 1).padStart(2, "0")}</span>
                         {labels[k]}
+                        {i === 0 && <em className="priority">Ask first</em>}
                       </strong>
                       <button
                         className="icon"
@@ -849,68 +1077,164 @@ export default function Page() {
                       <FileText />
                       Project brief
                     </h2>
-                    <button className="outline" onClick={() => copy(output)}>
-                      <Copy />
-                      Copy brief
-                    </button>
+                    <div className="tools">
+                      <button
+                        className="icon"
+                        aria-label={
+                          editingBody ? "Finish editing brief" : "Edit brief"
+                        }
+                        title={editingBody ? "Done" : "Edit brief"}
+                        onClick={() => editBody(!editingBody)}
+                      >
+                        {editingBody ? <Check /> : <PenLine />}
+                      </button>
+                      <button className="outline" onClick={() => copy(output)}>
+                        <Copy />
+                        Copy brief
+                      </button>
+                    </div>
                   </div>
-                  <textarea
-                    className="brief"
-                    aria-label="Project brief"
-                    value={briefBody}
-                    rows={Math.max(5, briefBody.split("\n").length + 2)}
-                    onChange={(e) => set({ ...p, body: e.target.value })}
-                  />
-                  <p>
-                    <b>To be confirmed</b>
-                    <br />
-                    {undecided}
-                  </p>
+                  {editingBody ? (
+                    <>
+                      <textarea
+                        className="brief"
+                        aria-label="Project brief"
+                        value={briefBody}
+                        rows={Math.max(6, briefBody.split("\n").length + 2)}
+                        onChange={(e) => set({ ...p, body: e.target.value })}
+                      />
+                      <button className="dark" onClick={() => editBody(false)}>
+                        Done editing
+                      </button>
+                    </>
+                  ) : p.body !== undefined ? (
+                    <div className="freeText">
+                      {p.body || "Your brief is empty. Edit it to add details."}
+                    </div>
+                  ) : (
+                    <>
+                      <dl className="summary">
+                        {keys
+                          .filter((k) => items[k].status === "Confirmed")
+                          .map((k) => (
+                            <div key={k}>
+                              <dt>{labels[k]}</dt>
+                              <dd>{items[k].value}</dd>
+                            </div>
+                          ))}
+                      </dl>
+                      {!score && (
+                        <p>
+                          No confirmed decisions yet. Check the client request
+                          in Review.
+                        </p>
+                      )}
+                      {p.exclusions.length > 0 && (
+                        <div className="exclusions">
+                          <b>Excluded by client</b>
+                          {p.exclusions.map((s, i) => (
+                            <div key={i}>{s}</div>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
+                  <div className="remaining">
+                    {open.length ? (
+                      <>
+                        <CircleDashed />
+                        <span>
+                          <b>Still open</b> {undecided}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <CircleCheck /> All decisions confirmed
+                      </>
+                    )}
+                  </div>
                 </section>
-                <section className="card pad">
+                <section className="card pad deliverables">
                   <div className="row">
                     <h2>
                       <ClipboardList />
                       Deliverables
                     </h2>
-                    <button
-                      className="outline"
-                      disabled={!checks}
-                      onClick={() => copy(checks)}
-                    >
-                      <Copy />
-                      Copy checklist
-                    </button>
+                    <div className="tools">
+                      <button
+                        className="icon"
+                        aria-label={
+                          editingTasks
+                            ? "Finish editing checklist"
+                            : "Edit checklist"
+                        }
+                        title={editingTasks ? "Done" : "Edit checklist"}
+                        onClick={() => editTasks(!editingTasks)}
+                      >
+                        {editingTasks ? <Check /> : <PenLine />}
+                      </button>
+                      <button
+                        className="outline"
+                        disabled={!checks}
+                        onClick={() => copy(checks)}
+                      >
+                        <Copy />
+                        Copy checklist
+                      </button>
+                    </div>
                   </div>
-                  <p>
-                    Only confirmed work is included. Edit one task per line.
-                  </p>
-                  <textarea
-                    aria-label="Deliverables checklist"
-                    placeholder="Confirm a deliverable in Review or add your own."
-                    rows={Math.max(3, list.length + 1)}
-                    value={taskText}
-                    onChange={(e) =>
-                      set({ ...p, tasks: e.target.value, checked: [] })
-                    }
-                  />
-                  {list.map((s, i) => (
-                    <label key={i} className="check">
-                      <input
-                        type="checkbox"
-                        checked={p.checked.includes(i)}
-                        onChange={() =>
-                          set({
-                            ...p,
-                            checked: p.checked.includes(i)
-                              ? p.checked.filter((n) => n !== i)
-                              : [...p.checked, i],
-                          })
+                  {editingTasks ? (
+                    <>
+                      <p>
+                        Enter one task per line. Editing resets the checkmarks.
+                      </p>
+                      <textarea
+                        aria-label="Deliverables checklist"
+                        rows={Math.max(4, list.length + 2)}
+                        value={taskText}
+                        onChange={(e) =>
+                          set({ ...p, tasks: e.target.value, checked: [] })
                         }
                       />
-                      {s}
-                    </label>
-                  ))}
+                      <button className="dark" onClick={() => editTasks(false)}>
+                        Done editing
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {list.length ? (
+                        <div className="completion">
+                          <progress
+                            value={p.checked.length}
+                            max={list.length}
+                          />
+                          {p.checked.length} of {list.length} done
+                        </div>
+                      ) : (
+                        <p>
+                          Confirm a deliverable in Review or add a task with the
+                          edit button.
+                        </p>
+                      )}
+                      {list.map((s, i) => (
+                        <label key={i} className="check">
+                          <input
+                            type="checkbox"
+                            checked={p.checked.includes(i)}
+                            onChange={() =>
+                              set({
+                                ...p,
+                                checked: p.checked.includes(i)
+                                  ? p.checked.filter((n) => n !== i)
+                                  : [...p.checked, i],
+                              })
+                            }
+                          />
+                          <span>{s}</span>
+                        </label>
+                      ))}
+                    </>
+                  )}
                   <div className="row bottom">
                     <button
                       className="plain"
@@ -942,12 +1266,73 @@ export default function Page() {
         </footer>
       </main>
       <div className="print">
-        <pre>{output + "\n\nDeliverables checklist\n" + checks}</pre>
+        <div className="print-brand">ScopeLock</div>
+        <h1>{p.title}</h1>
+        <h2>Project brief</h2>
+        <div className="freeText">{briefBody}</div>
+        <h2>To be confirmed</h2>
+        {undecided}
+        <h2>Deliverables checklist</h2>
+        {list.map((task, i) => (
+          <div key={i} className="printTask">
+            {p.checked.includes(i) ? "☑" : "☐"} {task}
+          </div>
+        ))}
       </div>
       {notice && (
         <div role="status" className="toast">
           {notice}
         </div>
+      )}
+      {modal === "ai" && (
+        <ModalBox title="Check with Gemini" close={close}>
+          <p>
+            Gemini looks for details the local review missed. New suggestions
+            stay unclear until you confirm them.
+          </p>
+          <h3>Text sent to Google</h3>
+          <blockquote className="aiPreview">{p.request}</blockquote>
+          <p className="privacy">
+            <ShieldCheck />
+            Only this request is sent. Remove private details before continuing.
+          </p>
+          <div className="row bottom">
+            <button
+              className="plain"
+              disabled={busy}
+              onClick={() => start("edit", p.request)}
+            >
+              <PenLine />
+              Edit first
+            </button>
+            <button className="dark" disabled={busy} onClick={review}>
+              {busy ? (
+                <>
+                  <LoaderCircle className="spin" />
+                  Checking…
+                </>
+              ) : (
+                <>
+                  <Sparkles />
+                  Send to Gemini
+                </>
+              )}
+            </button>
+          </div>
+        </ModalBox>
+      )}
+      {modal === "samples" && (
+        <ModalBox title="Try a sample project" close={close}>
+          <p>
+            Choose a request to preview. Your current project stays open until
+            you review the new one.
+          </p>
+          {sampleChoices}
+          <button className="dark full" onClick={() => start("new")}>
+            <Plus />
+            Use my own request
+          </button>
+        </ModalBox>
       )}
       {modal === "help" && (
         <ModalBox title="How ScopeLock works" close={close}>
@@ -958,6 +1343,13 @@ export default function Page() {
             decision to see its source and correct the result. Local rules can
             miss details, so check every finding.
           </p>
+          {available && (
+            <p>
+              Try the Bakery sample and choose <b>Check with Gemini</b>. You can
+              inspect the exact message before sharing it with Google. Check any
+              suggestions against the highlighted source.
+            </p>
+          )}
           <h3>2. Resolve open decisions</h3>
           <p>
             Compare possible builds, copy your questions into chat, then add the
@@ -1042,35 +1434,80 @@ export default function Page() {
           close={close}
         >
           <p>
-            Remove private details before reviewing.{" "}
-            {modal !== "reply" &&
-              (modal === "edit" || !p.demo || p.replies.length > 0 || dirty
-                ? "Reviewing again replaces this project and all its edits."
-                : "")}
+            {modal === "reply"
+              ? "Paste the reply, then choose which changes to accept."
+              : "Turn a client message into a brief you can check before quoting."}{" "}
+            Remove private details first.
           </p>
           <fieldset disabled={busy}>
-            <Field
-              rows={7}
-              label={modal === "reply" ? "Client reply" : "Client message"}
-              value={text}
-              onChange={type}
-              placeholder={
-                modal === "reply"
-                  ? "Paste what the client said…"
-                  : "Paste a website request from a chat or email…"
-              }
-            />
-            <div className="row">
+            {modal === "new" && (
+              <div className="quickExamples">
+                <strong>Try a sample</strong>
+                {sampleChoices}
+              </div>
+            )}
+            <div className="inputArea">
+              <Field
+                rows={6}
+                label={modal === "reply" ? "Client reply" : "Client message"}
+                value={text}
+                onChange={type}
+                placeholder={
+                  modal === "reply"
+                    ? "Paste what the client said…"
+                    : "Paste a website request from a chat or email…"
+                }
+              />
               <button
-                className="link"
-                onClick={() => type(modal === "reply" ? sampleReply : sample)}
+                className="plain paste"
+                onClick={() => (text ? type("") : pasteRequest())}
               >
-                Use sample {modal === "reply" ? "reply" : "request"}
+                {text ? (
+                  <>
+                    <X />
+                    Clear
+                  </>
+                ) : (
+                  <>
+                    <ClipboardPaste />
+                    Paste
+                  </>
+                )}
               </button>
+            </div>
+            {pasteError && !text && (
+              <small>
+                Paste directly into the text box, up to 5,000 characters.
+              </small>
+            )}
+            <div className="row textCount">
+              {modal === "reply" && sampleForProject ? (
+                <button
+                  className="link"
+                  onClick={() => type(sampleForProject.reply)}
+                >
+                  Use sample reply
+                </button>
+              ) : (
+                <span />
+              )}
               <small>{text.length} / 5000</small>
             </div>
+            {modal !== "reply" &&
+              (modal === "edit" ||
+                !p.demo ||
+                p.replies.length > 0 ||
+                dirty ||
+                keys.some((k) => p.items[k].manual) ||
+                Object.keys(p.questions).length > 0) && (
+                <p className="warning">
+                  Reviewing this message replaces the current project and its
+                  edits.
+                </p>
+              )}
             {available && (
-              <label className="check">
+              <label className="check aiMode">
+                <Sparkles />
                 <input
                   type="checkbox"
                   checked={useAI}
@@ -1091,11 +1528,11 @@ export default function Page() {
               onClick={review}
             >
               {busy
-                ? "Reviewing…"
+                ? "Checking with Gemini…"
                 : modal === "reply"
                   ? "Review changes"
                   : "Review request"}
-              <ArrowRight />
+              {busy ? <LoaderCircle className="spin" /> : <ArrowRight />}
             </button>
           </fieldset>
         </ModalBox>
@@ -1105,6 +1542,14 @@ export default function Page() {
           <p>
             Tick each change you approve. Unchecked decisions stay as they are.
           </p>
+          <span className="engine">
+            {replyEngine === "Checked with Gemini" ? (
+              <Sparkles />
+            ) : (
+              <ShieldCheck />
+            )}
+            {replyEngine}
+          </span>
           <blockquote>{text}</blockquote>
           {suggestions.map((k) => (
             <label className="check change" key={k}>
@@ -1202,10 +1647,41 @@ export default function Page() {
       )}
       {modal === "decision" && (
         <ModalBox title={labels[key]} close={close}>
-          <div className="row">
-            <h3>Source evidence</h3>
-            <Badge status={items[key].status} />
+          <div className="row evidenceNav">
+            <Badge status={draft.status} />
+            {position >= 0 && (
+              <div className="tools">
+                <button
+                  className="icon"
+                  disabled={
+                    position === 0 ||
+                    draft.status !== items[key].status ||
+                    draft.value !== items[key].value
+                  }
+                  aria-label="Previous decision"
+                  onClick={() => decision(visible[position - 1])}
+                >
+                  <ChevronLeft />
+                </button>
+                <small>
+                  {position + 1} of {visible.length}
+                </small>
+                <button
+                  className="icon"
+                  disabled={
+                    position === visible.length - 1 ||
+                    draft.status !== items[key].status ||
+                    draft.value !== items[key].value
+                  }
+                  aria-label="Next decision"
+                  onClick={() => decision(visible[position + 1])}
+                >
+                  <ChevronRight />
+                </button>
+              </div>
+            )}
           </div>
+          <h3>Source evidence</h3>
           {draft.source ? (
             <blockquote>
               {draft.source.split("\n").map((line, i) => {
@@ -1318,7 +1794,7 @@ export default function Page() {
             onClick={() => copy(q("flow"))}
           >
             <Copy />
-            Copy question
+            {notice === "Copied to clipboard" ? "Copied" : "Copy question"}
           </button>
         </ModalBox>
       )}

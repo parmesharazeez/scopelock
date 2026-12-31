@@ -15,6 +15,10 @@ ScopeLock helps a freelancer check a website request before quoting. It keeps th
 5. Open **Brief**. Six decisions should now be confirmed. Look for the shirt and size in the WhatsApp check, online payments in the exclusions, and the launch date and visual reference still open. Copy, download or print the brief.
 6. Choose **New request** and try “We need a booking site. Launch March 5. Launch March 10.” Check the conflicting launch date and edit it.
 
+## Try Gemini on Vercel
+
+Select **Sample → Bakery → Review request**. The local rules miss the custom cake feature. Choose **Check with Gemini** and review the text before sending. A returned phrase such as “design a custom cake” appears as an unclear suggestion. Select it to inspect the full sentence and decide whether to confirm it. Model output varies. Gemini only fills missing fields and never promotes its own suggestions to confirmed work.
+
 ## Run locally
 
 Use Node.js 22.13+ or 24+ and npm. Run these commands in the repository root.
@@ -37,13 +41,13 @@ The browser tests start the local server if needed. Set BASE to a deployed URL w
 
 ## Deployment
 
-The primary demo runs on Vercel with the Next.js preset. Use the Vercel CLI with the linked project to publish changes via vercel deploy --prod. The production demo uses local review.
+The primary demo runs on Vercel with the Next.js preset. Use the Vercel CLI with the linked project to publish changes via vercel deploy --prod. The production demo offers a Gemini check alongside the default local review.
 
 A browser-only export is available via npm run build:static. For project hosting, run NEXT_PUBLIC_BASE_PATH=/scopelock npm run build:static and serve out/ at that path. Static exports omit the optional API. Add an empty .nojekyll to the exported directory when hosting on GitHub Pages.
 
 ## How the review works
 
-- The Next.js App Router renders a React workspace. The interface uses TypeScript, CSS, Lucide icons and locally served Inter and Manrope fonts. The lock illustration comes from the team's Round 1 proposal.
+- The Next.js App Router renders a React workspace. The interface uses TypeScript, CSS, Lucide icons and locally served Inter and Manrope fonts. The lock, paper and comparison illustrations come from the team's Round 1 proposal.
 - lib/scope.ts recognizes common English website requests. Rules keep exact quotes and source sentences, flag tentative or conflicting details and separate exclusions. The eight fields cover project type, main feature, budget, launch date, visual style, user journey, scope size and content responsibility.
 - Ordering and booking each have two possible builds. Other topics use an open question. A fixed dependency order prioritizes the core feature and workflow before styling.
 - Users approve reply changes individually. Confirmed values populate a draft. Open decisions appear separately. Recalculating a brief after a scope change resets manual export edits and checkmarks.
@@ -51,13 +55,13 @@ A browser-only export is available via npm run build:static. For project hosting
 
 ## Optional server integration
 
-Copy .env.example to .env.local and set GEMINI_API_KEY on the server to offer an opt-in Gemini review. The default local review sends no request text. With consent, the server sends numbered sentences, validates structured output with Zod, checks each quoted span against its cited sentence and labels new suggestions unclear. A timeout or invalid response falls back to local rules. The public demo uses local rules. No live model quality results are claimed. Configure access limits and a provider quota before exposing a paid endpoint.
+Copy .env.example to .env.local and set GEMINI_API_KEY on the server to offer an opt-in Gemini review. The default local review sends no request text. With consent, the server sends numbered sentences, validates structured output with Zod, checks each quoted span against its cited sentence and labels new suggestions unclear. A timeout or invalid response falls back to local rules. Production uses Gemini 3.1 Flash-Lite. A per-instance guard allows eight opted-in requests per address and 40 total requests per minute on a warm server instance. These limits reset on cold starts and do not span instances. Set provider quotas separately for spend control.
 
 ## Limits and verification
 
 English pattern matching can miss unusual phrasing, misunderstand negation or mistake a product price for a budget. Each field holds one decision, so check complex or multi-feature requests manually. Launch-date detection does not resolve regional or relative dates. Source matches show evidence, not proof of meaning. Drafts do not sync across devices. Use download before closing a tab.
 
-The automated tests include 20 labeled example messages, targeted checks for exclusions, conflicting dates and invalid model evidence, and two end-to-end journeys at desktop and phone sizes. These are regression checks. The proposed freelancer study and an independent accuracy benchmark have not been run.
+The automated tests include 20 labeled example messages, targeted checks for exclusions, conflicting dates and invalid model evidence, and four browser scenarios at desktop and phone sizes. These are regression checks. The proposed freelancer study and an independent accuracy benchmark have not been run.
 
 ## Credits
 

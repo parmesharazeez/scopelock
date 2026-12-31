@@ -38,9 +38,11 @@ test("Review evidence, compare builds, draft questions and approve the sample re
   await btn("Apply changes (4)").click();
   await expect(page.getByLabel("6 of 8 decisions confirmed")).toBeVisible();
   await btn("Brief").click();
+  await btn("Edit brief").click();
   await expect(page.getByLabel("Project brief", { exact: true })).toHaveValue(
     /No online payments/,
   );
+  await btn("Edit checklist").click();
   await expect(page.getByLabel("Deliverables checklist")).not.toHaveValue(
     /payments/i,
   );
@@ -78,6 +80,7 @@ test("A new project supports manual corrections and selective approval", async (
   await page.getByRole("checkbox", { name: /Budget/ }).check();
   await btn("Apply changes (1)").click();
   await btn("Brief").click();
+  await btn("Edit brief").click();
   await expect(page.getByLabel("Project brief", { exact: true })).toHaveValue(
     /₹5000/,
   );
@@ -87,4 +90,55 @@ test("A new project supports manual corrections and selective approval", async (
   await expect(page.getByLabel("Project brief", { exact: true })).toHaveValue(
     /March 10/,
   );
+});
+test("Switch samples, browse evidence, sort, and edit the brief", async ({
+  page,
+}) => {
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("Open first").click();
+  await expect(page.locator(".decision").first()).toContainText("Launch date");
+  await btn("Hide highlights").click();
+  await btn("Show highlights").click();
+  await btn("Switch sample project").click();
+  await page.getByText("Dental clinic", { exact: true }).click();
+  await btn("Review request").click();
+  await page.getByText("Launch date", { exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("Multiple mentions");
+  await btn("Next decision").click();
+  await expect(page.getByRole("dialog")).toContainText("Visual style");
+  await btn("Close dialog").click();
+  await btn("Brief").click();
+  await btn("Edit brief").click();
+  await page
+    .getByLabel("Project brief", { exact: true })
+    .fill("Custom project details");
+  await btn("Done editing").click();
+  await expect(page.locator(".freeText").first()).toContainText(
+    "Custom project details",
+  );
+  await btn("Edit checklist").click();
+  await page.getByLabel("Deliverables checklist").fill("Check booking");
+  await btn("Done editing").click();
+  await page.getByRole("checkbox", { name: "Check booking" }).check();
+  await expect(page.getByText("1 of 1 done")).toBeVisible();
+});
+test("Gemini sends no message until consent and preserves the review on failure", async ({
+  page,
+}) => {
+  let sent = 0;
+  await page.route("**/api/analyze", (route) => {
+    if (route.request().method() === "GET")
+      return route.fulfill({ json: { available: true } });
+    sent++;
+    return route.fulfill({ status: 429, json: { error: "quota" } });
+  });
+  await page.reload();
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("Check with Gemini").click();
+  await expect(page.getByRole("dialog")).toContainText("clothing brand");
+  expect(sent).toBe(0);
+  await btn("Send to Gemini").click();
+  await expect(page.getByText("Retry Gemini")).toBeVisible();
+  expect(sent).toBe(1);
+  await expect(page.getByLabel("3 of 8 decisions confirmed")).toBeVisible();
 });
