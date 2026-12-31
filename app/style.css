@@ -1999,3 +1999,80 @@ progress::-webkit-progress-value {
     margin: 0 !important;
   }
 }
+.undoReply {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #e6e3db;
+  padding-block: 12px;
+  gap: 10px;
+  font-weight: 590;
+  font-size: 13px;
+}
+.undoReply span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #126949;
+}
+.undoReply svg {
+  height: 17px;
+  width: 17px;
+}
+.undoReply button {
+  color: var(--ink);
+}
+.conflictNote {
+  margin-top: 18px;
+  padding: 15px;
+  border-radius: 11px;
+  background: #fff3de;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #743c00;
+  font-size: 13px;
+}
+.conflictNote strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 14px;
+}
+.conflictNote svg {
+  height: 17px;
+  width: 17px;
+  flex: none;
+  margin-top: 2px;
+}
+.conflictLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 7px;
+}
+.conflictLinks button {
+  gap: 2px;
+}
+.conflictLinks svg {
+  width: 14px;
+  margin: 0;
+}
+.dialogBody .warning p {
+  margin: 6px 0;
+  color: inherit;
+}
+@media print {
+  .undoReply {
+    display: none;
+  }
+}
+.dialogBody .replyActions {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  padding: 12px 0 16px;
+  margin-bottom: -16px;
+}
+dialog:has(.replyActions) {
+  scroll-padding-bottom: 82px;
+}

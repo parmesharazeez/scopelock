@@ -240,3 +240,77 @@ test("Preview uses manual wording without repeating the generated scope", async 
     "Please confirm the first release.",
   );
 });
+
+test("Preview and undo reply changes without losing an edited checklist", async ({
+  page,
+}) => {
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("Brief").click();
+  await btn("Edit checklist").click();
+  await page.getByLabel("Deliverables checklist").fill("Review size guide");
+  await btn("Done editing").click();
+  await page.getByRole("checkbox", { name: "Review size guide" }).check();
+  await btn("Review").click();
+  await btn("Add client reply").click();
+  await btn("Use sample reply").click();
+  await btn("Review changes").click();
+  const diff = page.getByRole("region", { name: "Brief changes" });
+  await expect(diff).toHaveCount(0);
+  const size = page.getByRole("checkbox", { name: /Product count/ });
+  await size.check();
+  await expect(diff).toContainText("List 12 shirts.");
+  await expect(diff).toContainText("Review size guide");
+  await expect(diff).not.toContainText("No online payments");
+  await size.uncheck();
+  await expect(diff).toHaveCount(0);
+  for (const box of await page.getByRole("checkbox").all()) await box.check();
+  await expect(diff).toContainText("No online payments");
+  await expect(diff).toContainText("selected shirt and size");
+  await btn("Apply changes (4)").click();
+  await expect(page.getByLabel("6 of 8 decisions confirmed")).toBeVisible();
+  await btn("Undo reply").click();
+  await expect(page.getByLabel("3 of 8 decisions confirmed")).toBeVisible();
+  await btn("Brief").click();
+  await expect(
+    page.getByRole("checkbox", { name: "Review size guide" }),
+  ).toBeChecked();
+  await expect(btn("Undo reply")).toHaveCount(0);
+});
+
+test("An exclusion removes conflicting work from the brief until resolved", async ({
+  page,
+}) => {
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("New request").click();
+  await page
+    .getByLabel("Client message")
+    .fill("Build a website with Stripe checkout. Launch by 04/05/2027.");
+  await btn("Review request").click();
+  await btn("Add client reply").click();
+  await page
+    .getByLabel("Client reply", { exact: true })
+    .fill("No online payments.");
+  await btn("Review changes").click();
+  await page.getByRole("checkbox", { name: /Exclude from work/ }).check();
+  await expect(
+    page.getByRole("region", { name: "Brief changes" }),
+  ).toContainText("Reopened · Main feature, Order method");
+  await btn("Apply changes (1)").click();
+  await expect(page.getByText("Conflicting instructions")).toBeVisible();
+  await btn("Order method").click();
+  await page.getByLabel("Decision status").selectOption("Confirmed");
+  await expect(btn("Save decision")).toBeDisabled();
+  await page.getByLabel("Decision wording").fill("WhatsApp only");
+  await btn("Save decision").click();
+  await expect(btn("Undo reply")).toHaveCount(0);
+  await btn("Brief").click();
+  await expect(page.locator(".deliverables")).not.toContainText(
+    /Stripe|checkout/i,
+  );
+  await btn("Client preview").click();
+  const paper = page.getByRole("article", { name: "Client brief" });
+  await expect(paper).toContainText("WhatsApp only");
+  await expect(paper).toContainText("No online payments");
+  await expect(paper).toContainText("write out the month");
+  await expect(paper).not.toContainText("Stripe");
+});

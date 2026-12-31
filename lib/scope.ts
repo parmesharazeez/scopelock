@@ -22,13 +22,14 @@ export type Finding = {
   quote: string;
   reason: string;
   manual?: boolean;
+  conflict?: string;
 };
 export type Findings = Record<Key, Finding>;
 export type Analysis = { items: Findings; exclusions: string[] };
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const sentences = (s: string) =>
   s
-    .split(/(?<=[.!?])\s+|\n+/)
+    .split(/(?<!\b[Rr][Ss]\.)(?<=[.!?])\s+|\n+/)
     .map((t) => t.trim())
     .filter(Boolean);
 const maybe =
@@ -41,11 +42,11 @@ const date =
 const price =
   /(?:(?:around|about|roughly|approx\.?|under|up to|max|between|below)\s+)?(?:(?:₹|\$|€|£|rs\.?|inr|usd|eur|gbp)\s*\d[\d,.]*(?:\s?[kK]|\s+lakhs?)?|\d[\d,.]*\s?(?:k\b|lakhs?|rupees|dollars|inr|usd|eur|gbp))(?:\s*(?:-|–|to|and)\s*[₹$€£]?\s*\d[\d,.]*k?)?/gi;
 const types =
-  /\b(?:(?:portfolio|business|e-?commerce|restaurant|corporate|booking|blog|marketing|wedding|travel|mobile|web|clothing|agency|personal|real estate|fitness|photography|one[- ]page|school|company|shopify|wordpress) )?(?:website|web site|site|landing page|online (?:store|shop)|webstore|app|dashboard|platform|portal|webshop|marketplace|portfolio|blog)\b(?: for (?:my |our |a |an |the )?[\w&'-]+(?: (?:brand|agency|business|company|shop|store|studio|clinic|firm|salon|practice|service|startup|restaurant|cafe|bakery))?)?/i;
+  /\b(?:(?:portfolio|business|e-?commerce|restaurant|corporate|booking|blog|marketing|wedding|travel|mobile|web|clothing|agency|personal|real estate|fitness|photography|one[- ]page|school|company|shopify|wordpress) )?(?:website|web site|site|landing page|online (?:store|shop)|webstore|app|dashboard|platform|portal|webshop|marketplace|portfolio|blog)\b(?: for (?:my |our |a |an |the )?(?!\d)[\p{L}][\p{L}\p{M}&'-]*(?: (?:brand|agency|business|company|shop|store|studio|clinic|firm|salon|practice|service|startup|restaurant|cafe|bakery))?)?/iu;
 const features =
   /\b(?:online order(?:s|ing)?|order(?:s|ing)? online|order(?:s|ing)? (?:via|through|on|by) whatsapp|online (?:store|shop)|e-?commerce|sell (?:online|products)|(?:online |appointment |table |class |room |event )?(?:bookings?|reservations?)|book (?:appointments?|a table|classes|rooms?)|(?:contact|inquiry|enquiry|lead|registration|signup|sign-up|quote|request) form|contact page|portfolio gallery|(?:image |photo )?gallery|newsletter|live chat|product (?:catalogue?|listing)|shopping cart|checkout|online payment[s]?|user accounts?|login|blog|search|subscriptions?|menu|donations?)\b/i;
 const method =
-  /\b(?:whats\s?app(?: only)?|(?:stripe|razorpay|paypal)(?: checkout)?|(?:website |online |on[- ]site )?checkout|(?:pay|payments?) online|online payments?|cash on delivery|(?:google|outlook) calendar|calendly|(?:by |via )?(?:phone|email) only|(?:contact|enquiry|inquiry) form|live availability)\b/i;
+  /\b(?:upi|whats\s?app(?: only)?|(?:stripe|razorpay|paypal)(?: checkout)?|(?:website |online |on[- ]site )?checkout|(?:pay|payments?) online|online payments?|cash on delivery|(?:google|outlook) calendar|calendly|(?:by |via )?(?:phone|email) only|(?:contact|enquiry|inquiry) form|live availability)\b/i;
 const qty =
   /\b(?:about |around |roughly |up to |over )?\d+[\d,]*(?:\s*[-–]\s*\d+)?[- ](?:products?|items?|shirts?|t-shirts?|dresses|skus?|designs?|pages?|screens?|offerings?|services?|classes|rooms?|photos?|images?|locations?|sections?|courses?|listings?|pieces?|styles?|shoes|posts?|projects?|meals?|dishes|packages?|books?)\b/i;
 const assets =
@@ -54,6 +55,101 @@ const supplier =
   /\b(?:provide|send|supply|write|deliver|share|prepare|have|ready|create|give|handle|from us|provided|supplied|available|bring|you do|will do)\b/i;
 const design =
   /\b(?:modern|minimalist|minimal|simple|clean|premium|sleek|professional|bold|luxury|elegant|colorful|colourful|stylish|beautiful|contemporary|trendy|fresh|cool|nice|user-friendly|dark mode|black and white|bright|vibrant)\b/i;
+
+// Match an exclusion to a concrete commitment without treating every
+// ordering or booking request as a request for online payments.
+const paymentMethod =
+  /\b(?:checkout|online payments?|payments? online|pay online|stripe|razorpay|paypal|upi|payment gateway)\b/i;
+const checkoutBan =
+  /\b(?:checkout|online payments?|payments? online|pay online|payment gateway|no payments?)\b/i;
+const terms = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/whats\s+app/g, "whatsapp")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+const specificTerm =
+  /\b(?:stripe|paypal|razorpay|upi|whatsapp|calendly|login|blog|bookings?|reservations?|shopping cart|contact form|newsletters?|online ordering)\b/g;
+export function conflictingExclusion(value: string, exclusions: string[]) {
+  const phrase = terms(value);
+  if (!phrase) return;
+  const topics = (phrase.match(specificTerm) ?? []).map((t) =>
+    t.replace(/s$/, ""),
+  );
+  return exclusions.find((exclusion) => {
+    const ban = terms(exclusion);
+    if ((" " + ban + " ").includes(" " + phrase + " ")) return true;
+    if (paymentMethod.test(value) && checkoutBan.test(exclusion)) return true;
+    return ban
+      .match(specificTerm)
+      ?.some((t) => topics.includes(t.replace(/s$/, "")));
+  });
+}
+export function reconcileExclusions({ items, exclusions }: Analysis): Analysis {
+  const next = { ...items };
+  for (const key of ["project", "feature", "flow"] as const) {
+    const current = items[key];
+    const conflict = conflictingExclusion(current.value, exclusions);
+    if (conflict && current.status !== "Missing") {
+      next[key] = {
+        ...current,
+        status: "Unclear",
+        conflict,
+        reason:
+          "The client also excluded this work. Check both instructions before confirming.",
+      };
+    } else if (current.conflict && !conflict) {
+      next[key] = {
+        ...current,
+        conflict: undefined,
+        reason:
+          current.status === "Confirmed"
+            ? ""
+            : "The exclusion has changed. Confirm this decision with the client.",
+      };
+    }
+  }
+  return { items: next, exclusions };
+}
+
+function dateWarning(d: string, part: string) {
+  const iso = d.match(/^(\d{4})[-/](\d\d?)[-/](\d\d?)$/);
+  if (iso) {
+    const [, year, month, day] = iso.map(Number);
+    const limit = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    if (month < 1 || month > 12 || day < 1 || day > limit)
+      return "This calendar date is invalid. Ask for the intended launch date.";
+  }
+  const numeric = d.match(/^(\d\d?)[/-](\d\d?)(?:[/-]\d{2,4})?$/);
+  if (
+    numeric &&
+    (Number(numeric[1]) < 1 ||
+      Number(numeric[2]) < 1 ||
+      Math.min(Number(numeric[1]), Number(numeric[2])) > 12 ||
+      Math.max(Number(numeric[1]), Number(numeric[2])) > 31)
+  )
+    return "This calendar date is invalid. Ask for the intended launch date.";
+  if (
+    numeric &&
+    Number(numeric[1]) <= 12 &&
+    Number(numeric[2]) <= 12 &&
+    Number(numeric[1]) !== Number(numeric[2])
+  )
+    return "The day and month could be reversed. Ask for the month in words.";
+  if (!/\d/.test(d) || /^[a-z]+ \d{4}$/i.test(d))
+    return "Ask for a specific launch date.";
+  return !/(launch|deadline|live|by |ready|deliver|finish|due|complete|publish|within|before|release)/i.test(
+    part,
+  ) && part.length > d.length + 4
+    ? "Check whether this is the launch date."
+    : "";
+}
+
+const budgetMarker = /\b(?:budget|spend|afford|quote|price range)\b/i;
+const unitPrice =
+  /\b(?:each|per (?:item|unit|product|shirt|piece|month|year)|unit price|priced at|retail price|sells? for|(?:shirts?|items?|products?) (?:costs?|at))\b/i;
+const bareBudget =
+  /\bbudget\s*(?:(?:is|of|around|about|under|up to)\s+|[:=\-]\s*)?(\d[\d,.]*)/i;
 export function analyze(text: string): Analysis {
   const lines = sentences(text);
   const items = Object.fromEntries(
@@ -63,14 +159,21 @@ export function analyze(text: string): Analysis {
     ]),
   ) as Findings;
   const exclusions: string[] = [];
+  const explicitBudget = lines.some(
+    (line) =>
+      budgetMarker.test(line) && (line.match(price) || bareBudget.test(line)),
+  );
   for (const line of lines) {
     const parts = line.split(
-      /(?:,\s+|\s+(?:but|and)\s+)(?=(?:no |never |not |without |don['’]t |skip |exclude |avoid |we |i |we['’]|i['’]|please |need |use |include |only |just ))|;\s*|\s+but\s+/i,
+      /(?:,\s+|\s+(?:but|and)\s+)(?=(?:no |never |not |without |don['’]t |skip |exclude |avoid |we |i |we['’]|i['’]|please |need |use |include |only |just |(?:our |my )?budget\b))|;\s*|\s+but\s+|\s+(?:with\s+)?(?=without\s|no\s+(?!later\b|idea\b))/i,
     );
     for (const part of parts) {
-      const excluded = negative.test(part);
+      const excluded = negative.test(part) && !/\bno later than\b/i.test(part);
       if (
         excluded &&
+        !(
+          assets.test(part) && /\b(?:yet|have|available|ready)\b/i.test(part)
+        ) &&
         !/\b(?:not sure|not decided|not yet|no idea|no budget|not ready|no deadline|not confirmed|not available|not final|not only|no later)\b/i.test(
           part,
         )
@@ -90,14 +193,6 @@ export function analyze(text: string): Analysis {
         if (prev.source) {
           if (prev.value.toLowerCase() === value.toLowerCase() && !reason)
             return;
-          if (
-            k === "flow" &&
-            excluded &&
-            prev.status === "Confirmed" &&
-            /whats\s?app/i.test(prev.value) &&
-            /no online payments/i.test(part)
-          )
-            return;
           items[k] = {
             status: "Unclear",
             source: [...new Set([prev.source, line])].join("\n"),
@@ -116,7 +211,7 @@ export function analyze(text: string): Analysis {
         };
       };
       const t = part.match(types)?.[0];
-      if (t)
+      if (t && !excluded && !(items.project.source && /^blog$/i.test(t)))
         add(
           "project",
           t,
@@ -126,42 +221,30 @@ export function analyze(text: string): Analysis {
           ),
         );
       const feature = part.match(features)?.[0];
-      if (
-        feature &&
-        (!excluded ||
-          items.feature.value.toLowerCase() === feature.toLowerCase())
-      )
-        add("feature", feature);
-      const prices =
-        part.match(price) ?? part.match(/(?<=budget (?:is |of )?)\d[\d,]*/gi);
-      for (const p of prices ?? [])
+      if (feature && !excluded) add("feature", feature);
+      const amounts = part.match(price) ?? bareBudget.exec(part)?.slice(1);
+      for (const amount of amounts ?? []) {
+        const looksLikeUnitPrice =
+          unitPrice.test(part) && !budgetMarker.test(part);
+        if (looksLikeUnitPrice && explicitBudget) continue;
         add(
           "budget",
-          p,
+          amount,
           undefined,
-          !/budget|spend|cost|quote|pay|afford|price range/i.test(part) &&
-            /each|per |product|item|shirt/i.test(part)
+          looksLikeUnitPrice ||
+            (!budgetMarker.test(part) &&
+              /\b(?:products?|items?|shirts?|each|per)\b/i.test(part))
             ? "Check whether this amount is the project budget."
             : "",
         );
+      }
       for (const d of part.match(date) ?? []) {
         if (
           /^may$/i.test(d) &&
           !/\b(?:by|in|launch|deadline)\s+may/i.test(part)
         )
           continue;
-        add(
-          "date",
-          d,
-          undefined,
-          !/\d/.test(d)
-            ? "Ask for a specific launch date."
-            : !/(launch|deadline|live|by |ready|deliver|finish|due|complete|publish|within|before|release)/i.test(
-                  part,
-                ) && part.length > d.length + 4
-              ? "Check whether this is the launch date."
-              : "",
-        );
+        add("date", d, undefined, dateWarning(d, part));
       }
       const ref = part.match(/(?:https?:\/\/|www\.)[^\s]+/i)?.[0];
       if (ref && /look|like|style|design|reference|inspir|similar/i.test(part))
@@ -171,7 +254,7 @@ export function analyze(text: string): Analysis {
         add("style", look, undefined, "Ask for a visual reference.");
       }
       const m = part.match(method)?.[0];
-      if (m && (!excluded || items.flow.source))
+      if (m && !excluded)
         add(
           "flow",
           m,
@@ -217,7 +300,7 @@ export function analyze(text: string): Analysis {
       }
     }
   }
-  return { items, exclusions: [...new Set(exclusions)] };
+  return reconcileExclusions({ items, exclusions: [...new Set(exclusions)] });
 }
 export function info(items: Findings) {
   const topic = [items.project.value, items.feature.value].join(" ");
@@ -265,6 +348,18 @@ export function info(items: Findings) {
       "Which of these options should we include at launch: " +
       items.flow.value +
       "?";
+  if (items.date.reason.startsWith("The day and month"))
+    questions.date =
+      "Could you write out the month in the launch date " +
+      items.date.value +
+      "?";
+  if (items.budget.reason.startsWith("Check whether this amount"))
+    questions.budget =
+      "Is " + items.budget.value + " the project budget or a unit price?";
+  for (const key of keys)
+    if (items[key].conflict)
+      questions[key] =
+        "Should we include “" + items[key].value + "” or keep it out of scope?";
   const pair = store
     ? [
         [

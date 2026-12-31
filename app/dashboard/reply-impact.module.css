@@ -1,0 +1,69 @@
+.impact {
+  background: var(--paper);
+  margin-top: 18px;
+  border: 1px solid #e9e5db;
+  border-radius: 13px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.title,
+.title span,
+.impact li,
+.reopen {
+  display: flex;
+  gap: 8px;
+}
+.title {
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e5e1d8;
+}
+.title span {
+  align-items: center;
+  font-weight: 610;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.impact svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  stroke-width: 2.2;
+}
+.impact ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.impact li {
+  margin-top: 5px;
+}
+.impact li svg,
+.reopen svg {
+  margin-top: 2px;
+}
+.add strong,
+.add svg {
+  color: #116948;
+}
+.remove strong,
+.remove svg {
+  color: #a63f23;
+}
+.exclude strong,
+.exclude svg {
+  color: #5a514b;
+}
+.reopen {
+  color: #914805;
+  font-weight: 580;
+}
+
+.impact .title h3 {
+  margin: 0;
+}

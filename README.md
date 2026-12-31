@@ -15,13 +15,13 @@ Start on the [homepage](https://scopelock-codeflux.vercel.app/). Use the interac
 1. Open the clothing brand sample. Look for three confirmed decisions out of eight. Select **modern** to see the sentence and inspect the style finding.
 2. Open **Two-build test**. Compare chat orders with website checkout. Neither option enters the checklist.
 3. Choose **Client questions**. Edit or copy the questions. The order method comes before the visual reference.
-4. Choose **Add client reply**, **Use sample reply**, then **Review changes**. Inspect and tick each of the four changes, including the payment exclusion. Apply them.
+4. Choose **Add client reply**, **Use sample reply**, then **Review changes**. Inspect and tick each of the four changes, including the payment exclusion. Check the added and removed tasks under **Brief changes**, then apply them. **Undo reply** restores the previous project until the next edit or refresh.
 5. Open **Brief**. Six decisions should now be confirmed. Look for the shirt and size in the WhatsApp check, online payments in the exclusions, and the launch date and visual reference still open. Select **Client preview**. Read the open questions and toggle the deliverables checklist. Copy the document, download the text or use **Print / PDF** to save a copy.
-6. Choose **New request** and try “We need a booking site. Launch March 5. Launch March 10.” Check the conflicting launch date and edit it.
+6. Choose **New request** and try “Build a website with Stripe checkout. No online payments. Launch by 03/04/2027.” Review the flagged decisions. Check that the checklist contains no checkout task and that the questions ask for the month in words.
 
 ## Try Gemini on Vercel
 
-Select **Sample → Bakery → Review request**. The local rules miss the custom cake feature. Choose **Check with Gemini** and review the text before sending. A returned phrase such as “design a custom cake” appears as an unclear suggestion. Select it to inspect the full sentence and decide whether to confirm it. Model output varies. Gemini only fills missing fields and never promotes its own suggestions to confirmed work.
+Select **Sample project → Bakery → Review request**. The local rules miss the custom cake feature. Choose **Check with Gemini** and review the text before sending. A returned phrase such as “design a custom cake” appears as an unclear suggestion. Select it to inspect the full sentence and decide whether to confirm it. Model output varies. Gemini only fills missing fields and never promotes its own suggestions to confirmed work.
 
 ## Run locally
 
@@ -54,7 +54,7 @@ A browser-only export is available via npm run build:static. For project hosting
 - The Next.js App Router renders a React workspace. The interface uses TypeScript, CSS, Lucide icons and locally served Inter and Manrope fonts. The lock, paper and comparison illustrations come from the team's Round 1 proposal.
 - lib/scope.ts recognizes common English website requests. Rules keep exact quotes and source sentences, flag tentative or conflicting details and separate exclusions. The eight fields cover project type, main feature, budget, launch date, visual style, user journey, scope size and content responsibility.
 - Ordering and booking each have two possible builds. Other topics use an open question. A fixed dependency order prioritizes the core feature and workflow before styling.
-- Users approve reply changes individually. Confirmed values populate a draft. Open decisions appear separately. Recalculating a brief after a scope change resets manual export edits and checkmarks.
+- Users approve reply changes individually. The preview and the apply action use the same proposed scope. Matching exclusions can reopen earlier decisions, including when a reply requests a payment method that was previously excluded. Confirmed values populate a draft. Open decisions appear separately. Recalculating a brief after a scope change resets manual export edits and checkmarks.
 - The current project is stored in sessionStorage for this tab. Remove confidential details before pasting. Clear project restores the sample. Questions are copied manually. The app never sends a message to a client.
 
 ## Optional server integration
@@ -63,9 +63,9 @@ Copy .env.example to .env.local and set GEMINI_API_KEY on the server to offer an
 
 ## Limits and verification
 
-English pattern matching can miss unusual phrasing, misunderstand negation or mistake a product price for a budget. Each field holds one decision, so check complex or multi-feature requests manually. Launch-date detection does not resolve regional or relative dates. Source matches show evidence, not proof of meaning. Drafts do not sync across devices. Use download before closing a tab.
+English pattern matching can miss unusual phrasing, misunderstand negation or mistake a product price for a budget. Each field holds one decision, so check complex or multi-feature requests manually. Dates with two plausible month positions are flagged. The app does not resolve regional or relative dates or validate every date format. Exclusion checks cover common project, feature and workflow terms. Review manual edits before sharing. Source matches show evidence, not proof of meaning. Drafts do not sync across devices. Use download before closing a tab.
 
-The automated tests include 20 labeled example messages, targeted checks for exclusions, conflicting dates and invalid model evidence, and nine browser scenarios at desktop and phone sizes. These are regression checks. The proposed freelancer study and an independent accuracy benchmark have not been run.
+The automated tests include 20 labeled example messages, targeted checks for exclusions, conflicting dates and invalid model evidence, and eleven browser scenarios at desktop and phone sizes. These are regression checks. The proposed freelancer study and an independent accuracy benchmark have not been run.
 
 ## Credits
 

@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { previewReply } from "../../lib/reply";
+import { ReplyImpact } from "./reply-impact";
 import {
   ClientDocument,
   PreviewControls,
@@ -59,6 +61,8 @@ import {
 } from "lucide-react";
 import {
   analyze,
+  reconcileExclusions,
+  conflictingExclusion,
   sample,
   brief,
   info,
@@ -290,6 +294,9 @@ function Field({
 }
 export default function Page() {
   const [p, set] = useState<Project>(initial);
+  const [undo, remember] = useState<{ before: Project; after: Project } | null>(
+    null,
+  );
   const [preview, setPreview] = useState(false);
   const [tab, go] = useState<Tab>("Review");
   const [openFirst, sortOpen] = useState(false);
@@ -317,7 +324,10 @@ export default function Page() {
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem(storage);
-      if (saved) set(JSON.parse(saved));
+      if (saved) {
+        const project: Project = JSON.parse(saved);
+        set({ ...project, ...reconcileExclusions(project) });
+      }
     } catch {}
     const here = new URL(window.location.href);
     if (here.searchParams.get("new") === "1") {
@@ -450,6 +460,7 @@ export default function Page() {
     if (!busy) show(null);
   }
   function replace(project: Project) {
+    remember(null);
     set(project);
     mark(true);
     sortOpen(false);
@@ -537,53 +548,24 @@ export default function Page() {
     propose(result);
     show("changes");
   }
+  const impact =
+    modal === "changes" && approved.length
+      ? previewReply(p, pending, approved, list)
+      : null;
   function apply() {
-    if (!approved.length) {
-      replace({ ...p, replies: [...p.replies, text.trim()] });
-      flash("Reply saved without changes");
-      return;
-    }
-    const updated = { ...items };
-    for (const k of keys)
-      if (approved.includes(k)) updated[k] = pending.items[k];
-    const additions = pending.exclusions.filter((_, i) =>
-      approved.includes("ex" + i),
-    );
-    const exclusions = [...p.exclusions, ...additions];
-    for (const k of ["feature", "flow"] as Key[]) {
-      const old = updated[k];
-      const contradiction = additions.find(
-        (s) =>
-          s.toLowerCase().includes(old.value.toLowerCase()) ||
-          (/checkout|online payments?|stripe|razorpay|paypal/i.test(
-            old.value,
-          ) &&
-            /checkout|online payments?|stripe|razorpay|paypal/i.test(s)),
-      );
-      if (contradiction && old.status === "Confirmed")
-        updated[k] = {
-          ...old,
-          status: "Unclear",
-          reason:
-            "A new exclusion may contradict this decision. Verify with the client.",
-          source: old.source + "\n" + contradiction,
-        };
-    }
-    replace({
+    const project: Project = {
       ...p,
-      ...reset,
-      items: updated,
-      exclusions,
+      ...(impact && {
+        ...reset,
+        ...impact.scope,
+        questions: Object.fromEntries(
+          Object.entries(p.questions).filter(([k]) => !approved.includes(k)),
+        ),
+      }),
       replies: [...p.replies, text.trim()],
-      questions: Object.fromEntries(
-        Object.entries(p.questions).filter(([k]) => !approved.includes(k)),
-      ),
-    });
-    flash(
-      approved.length
-        ? "Approved changes applied"
-        : "Reply saved without changes",
-    );
+    };
+    replace(project);
+    remember({ before: p, after: project });
   }
   async function copy(s: string) {
     try {
@@ -615,6 +597,13 @@ export default function Page() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
+  const conflicts = keys.filter((k) => items[k].conflict);
+  const blocked =
+    modal === "decision" &&
+    draft.status === "Confirmed" &&
+    ["project", "feature", "flow"].includes(key)
+      ? conflictingExclusion(draft.value, p.exclusions)
+      : undefined;
   const compare = pair && items.flow.status !== "Confirmed";
   const suggestions = keys.filter((k) => pending.items[k].status !== "Missing");
   const missing = {
@@ -858,6 +847,25 @@ export default function Page() {
             </div>
           </div>
         </div>
+        {undo?.after === p && !preview && (
+          <div className="shell undoReply">
+            <span role="status">
+              <CircleCheck />{" "}
+              {undo.before.items === p.items
+                ? "Reply saved as a note"
+                : "Reply applied"}
+            </span>
+            <button
+              className="plain"
+              onClick={() => {
+                replace(undo.before);
+                flash("Reply undone");
+              }}
+            >
+              <Undo2 /> Undo reply
+            </button>
+          </div>
+        )}
         <div className={"shell workspace columns " + tab}>
           <aside>
             {tab !== "Brief" ? (
@@ -962,6 +970,29 @@ export default function Page() {
                         </button>
                       )}
                     </div>
+                    {!!conflicts.length && (
+                      <div className="conflictNote">
+                        <CircleAlert />
+                        <div>
+                          <strong>Conflicting instructions</strong>
+                          <div>
+                            These decisions conflict with an exclusion. Review
+                            them before adding the work to the brief.
+                          </div>
+                          <div className="conflictLinks">
+                            {conflicts.map((k) => (
+                              <button
+                                className="link"
+                                key={k}
+                                onClick={() => decision(k)}
+                              >
+                                {labels[k]} <ChevronRight />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                     <div className="filters" aria-label="Filter decisions">
                       {(["All", ...states] as const).map((s) => (
                         <button
@@ -1475,13 +1506,14 @@ export default function Page() {
           <button
             className="dark full"
             onClick={() => {
+              const exclusions = text
+                .split("\n")
+                .map((s) => s.trim())
+                .filter(Boolean);
               set({
                 ...p,
                 ...reset,
-                exclusions: text
-                  .split("\n")
-                  .map((s) => s.trim())
-                  .filter(Boolean),
+                ...reconcileExclusions({ items, exclusions }),
               });
               close();
             }}
@@ -1608,7 +1640,8 @@ export default function Page() {
       {modal === "changes" && (
         <ModalBox title="Review changes" close={close}>
           <p>
-            Tick each change you approve. Unchecked decisions stay as they are.
+            Select changes to preview their effect on the brief. Leave
+            everything unchecked to save the reply as a note.
           </p>
           <span className="engine">
             {replyEngine === "Checked with Gemini" ? (
@@ -1699,8 +1732,9 @@ export default function Page() {
               Add to review
             </button>
           </details>
-          {warning}
-          <div className="row bottom">
+          {impact && <ReplyImpact impact={impact} score={score} />}
+          {impact && warning}
+          <div className="row bottom replyActions">
             <button className="plain" onClick={() => show("reply")}>
               <ArrowLeft />
               Back
@@ -1772,7 +1806,28 @@ export default function Page() {
           ) : (
             <p>No source quote for this decision.</p>
           )}
-          {draft.reason && <p className="warning">{draft.reason}</p>}
+          {draft.reason && !draft.conflict && (
+            <p className="warning">{draft.reason}</p>
+          )}
+          {(blocked ||
+            (draft.conflict &&
+              draft.value === items[key].value &&
+              draft.status !== "Missing")) && (
+            <div className="warning">
+              <b>Excluded by client</b>
+              <div>{blocked || draft.conflict}</div>
+              <p>
+                Change the decision wording or update the exclusion before
+                confirming.
+              </p>
+              <button
+                className="link"
+                onClick={() => start("exclude", p.exclusions.join("\n"))}
+              >
+                Edit exclusions
+              </button>
+            </div>
+          )}
           {items[key].manual && <p>Wording edited by reviewer.</p>}
           <label className="field">
             Decision status
@@ -1805,7 +1860,9 @@ export default function Page() {
           {warning}
           <button
             className="dark full"
-            disabled={draft.status !== "Missing" && !draft.value.trim()}
+            disabled={
+              !!blocked || (draft.status !== "Missing" && !draft.value.trim())
+            }
             onClick={() => {
               const f: Finding =
                 draft.status === "Missing"
@@ -1827,7 +1884,10 @@ export default function Page() {
               set({
                 ...p,
                 ...reset,
-                items: { ...items, [key]: f },
+                ...reconcileExclusions({
+                  items: { ...items, [key]: f },
+                  exclusions: p.exclusions,
+                }),
                 questions: qs,
               });
               filterBy("All");
