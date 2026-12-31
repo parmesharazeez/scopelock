@@ -8,6 +8,10 @@ ScopeLock helps a freelancer check a website request before quoting. It keeps th
 
 ## Try the demo
 
+Start on the [homepage](https://scopelock-codeflux.vercel.app/). Use the interactive example to see how choosing chat orders or website checkout changes the deliverables. **Review a request** opens the new request editor. **Open dashboard** resumes this tab’s project or opens the sample on a first visit.
+
+### Inside the [dashboard](https://scopelock-codeflux.vercel.app/dashboard)
+
 1. Open the clothing brand sample. Look for three confirmed decisions out of eight. Select **modern** to see the sentence and inspect the style finding.
 2. Open **Two-build test**. Compare chat orders with website checkout. Neither option enters the checklist.
 3. Choose **Client questions**. Edit or copy the questions. The order method comes before the visual reference.
@@ -61,7 +65,7 @@ Copy .env.example to .env.local and set GEMINI_API_KEY on the server to offer an
 
 English pattern matching can miss unusual phrasing, misunderstand negation or mistake a product price for a budget. Each field holds one decision, so check complex or multi-feature requests manually. Launch-date detection does not resolve regional or relative dates. Source matches show evidence, not proof of meaning. Drafts do not sync across devices. Use download before closing a tab.
 
-The automated tests include 20 labeled example messages, targeted checks for exclusions, conflicting dates and invalid model evidence, and four browser scenarios at desktop and phone sizes. These are regression checks. The proposed freelancer study and an independent accuracy benchmark have not been run.
+The automated tests include 20 labeled example messages, targeted checks for exclusions, conflicting dates and invalid model evidence, and six browser scenarios at desktop and phone sizes. These are regression checks. The proposed freelancer study and an independent accuracy benchmark have not been run.
 
 ## Credits
 

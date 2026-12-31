@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
-  await page.goto("./");
+  await page.goto("./dashboard");
   await page.waitForLoadState("networkidle");
 });
 test("Review evidence, compare builds, draft questions and approve the sample reply", async ({

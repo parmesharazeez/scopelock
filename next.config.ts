@@ -7,6 +7,7 @@ const config: NextConfig = {
   ...(process.env.STATIC_EXPORT === "1"
     ? {
         output: "export",
+        trailingSlash: true,
         pageExtensions: ["tsx"],
         env: { NEXT_PUBLIC_STATIC: "1" },
       }

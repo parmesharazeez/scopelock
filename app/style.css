@@ -158,6 +158,9 @@ footer {
   position: relative;
 }
 .logo {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
   font-size: 25px;
   letter-spacing: -0.06em;
   font-weight: 830;
