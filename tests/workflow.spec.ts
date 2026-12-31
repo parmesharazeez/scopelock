@@ -142,3 +142,30 @@ test("Gemini sends no message until consent and preserves the review on failure"
   expect(sent).toBe(1);
   await expect(page.getByLabel("3 of 8 decisions confirmed")).toBeVisible();
 });
+
+test("Project header handles long names and jumps to decisions", async ({
+  page,
+}) => {
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  const title =
+    "Spring collection storefront with custom orders and international shipping";
+  await btn("Rename project").click();
+  await page.getByLabel("Project name").fill(title);
+  await btn("Save name").click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+  await expect(page.locator("body")).toHaveJSProperty(
+    "scrollWidth",
+    page.viewportSize()!.width,
+  );
+  await btn("Review decisions").click();
+  await expect(page.locator("#review")).toBeFocused();
+  await expect(
+    page.getByRole("heading", { name: "Scope review" }),
+  ).toBeInViewport();
+  await btn("Client questions").click();
+  await btn("View brief").click();
+  await expect(btn("Print / PDF")).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".projectBanner")).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+});

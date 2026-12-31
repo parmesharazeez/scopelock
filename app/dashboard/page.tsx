@@ -669,12 +669,6 @@ export default function Page() {
       })}
     </div>
   );
-  const replyButton = (
-    <button className="outline full" onClick={() => start("reply")}>
-      <MessageSquarePlus />
-      Add client reply
-    </button>
-  );
   return (
     <>
       <header>
@@ -688,12 +682,12 @@ export default function Page() {
             <img
               src={(process.env.NEXT_PUBLIC_BASE_PATH || "") + "/icon.svg"}
               alt=""
-              width="35"
-              height="35"
+              width="36"
+              height="36"
             />
             ScopeLock
           </Link>
-          <nav>
+          <nav aria-label="Project">
             {nav.map(([name, Icon]) => (
               <button
                 key={name}
@@ -727,87 +721,111 @@ export default function Page() {
           </div>
         </div>
       </header>
-      <main className="shell">
-        <div className="titleRow">
-          <div className="title">
-            <h1>{p.title}</h1>
-            <button
-              className="icon"
-              aria-label="Rename project"
-              onClick={() => start("rename", p.title)}
-            >
-              <PenLine size={17} />
-            </button>
-            {p.demo && (
-              <button
-                className="sample"
-                aria-label="Switch sample project"
-                onClick={() => show("samples")}
-              >
-                Sample
-                <ChevronDown />
-              </button>
-            )}
-          </div>
-          <div className="pageActions">
-            {tab === "Review" && (
-              <button
-                className="jump outline"
-                onClick={() => document.getElementById("review")?.focus()}
-              >
-                Decisions <ArrowDown />
-              </button>
-            )}
-            {tab === "Review" ? (
-              <button
-                className="primary"
-                onClick={() => navigate(open.length ? "Questions" : "Brief")}
-              >
-                {open.length ? "Client questions" : "View brief"}
-                <ArrowRight />
-              </button>
-            ) : tab === "Questions" ? (
-              <button className="primary" onClick={() => navigate("Brief")}>
-                View brief
-                <ArrowRight />
-              </button>
-            ) : (
-              <button className="primary" onClick={download}>
-                <Download />
-                Download brief
-              </button>
-            )}
-          </div>
-        </div>
-        <div className={"columns " + tab}>
-          <aside>
+      <main>
+        <div className="projectBanner">
+          <div className="shell projectGrid">
+            <div className="projectName">
+              {p.demo ? (
+                <button
+                  className="projectLabel eyebrow"
+                  aria-label="Switch sample project"
+                  onClick={() => show("samples")}
+                >
+                  Sample project
+                  <ChevronDown />
+                </button>
+              ) : (
+                <div className="projectLabel eyebrow">Client project</div>
+              )}
+              <div className="title">
+                <h1>{p.title}</h1>
+                <button
+                  className="icon"
+                  title="Rename project"
+                  aria-label="Rename project"
+                  onClick={() => start("rename", p.title)}
+                >
+                  <PenLine />
+                </button>
+              </div>
+            </div>
+            <div className="pageActions">
+              {tab === "Brief" ? (
+                <>
+                  <button className="dark" onClick={download}>
+                    <Download /> Download brief
+                  </button>
+                  <button className="ghost" onClick={() => window.print()}>
+                    <Printer /> Print / PDF
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    className="dark"
+                    onClick={() =>
+                      navigate(
+                        tab === "Review" && open.length ? "Questions" : "Brief",
+                      )
+                    }
+                  >
+                    {tab === "Review" && open.length
+                      ? "Client questions"
+                      : "View brief"}
+                    <ArrowRight />
+                  </button>
+                  <button className="ghost" onClick={() => start("reply")}>
+                    <MessageSquarePlus /> Add client reply
+                  </button>
+                </>
+              )}
+            </div>
+            <span
+              className={
+                "scoreArt " + (tab === "Questions" ? "paperArt" : "lockArt")
+              }
+              aria-hidden="true"
+              style={{
+                backgroundImage: artwork(
+                  tab === "Questions" ? "paper.png" : "lock.png",
+                ),
+              }}
+            />
             <div
               className="progress"
+              role="group"
               aria-label={score + " of 8 decisions confirmed"}
             >
-              <span
-                className={
-                  "scoreArt " + (tab === "Questions" ? "paperArt" : "lockArt")
-                }
-                aria-hidden="true"
-                style={{
-                  backgroundImage: artwork(
-                    tab === "Questions" ? "paper.png" : "lock.png",
-                  ),
-                }}
-              />
               <div className="eyebrow">Scope clarity</div>
+              {tab === "Review" && (
+                <button
+                  className="jump"
+                  aria-label="Review decisions"
+                  title="Review decisions"
+                  onClick={() => {
+                    const panel = document.getElementById("review");
+                    panel?.focus({ preventScroll: true });
+                    panel?.scrollIntoView({ block: "start" });
+                  }}
+                >
+                  <ArrowDown />
+                </button>
+              )}
               <div className="score" key={score}>
                 {score}
                 <span>/ 8</span>
               </div>
               <div className="progressText">decisions confirmed</div>
-              <div className="bars">
+              <div className="bars" aria-hidden="true">
                 {keys.map((k, i) => (
                   <i key={k} className={i < score ? "solid" : ""} />
                 ))}
               </div>
             </div>
+          </div>
+        </div>
+        <div className={"shell workspace columns " + tab}>
+          <aside>
             {tab !== "Brief" ? (
               <>
                 <section className="card request">
@@ -855,7 +873,6 @@ export default function Page() {
                       {showMarks ? "Hide" : "Show"} highlights
                     </button>
                   </div>
-                  {replyButton}
                 </section>
                 {compare && compareButton}
               </>
@@ -1033,7 +1050,7 @@ export default function Page() {
                 </div>
                 <p>
                   {open.length
-                    ? "The questions that affect the most work come first. Edit any line before copying."
+                    ? "Questions are ordered by impact on the project. Edit them before copying."
                     : "All decisions confirmed. Your brief is ready to review."}
                 </p>
                 {open.map((k, i) => (
@@ -1256,17 +1273,13 @@ export default function Page() {
                       <Undo2 />
                       Reset edits
                     </button>
-                    <button className="outline" onClick={() => window.print()}>
-                      <Printer />
-                      Print / PDF
-                    </button>
                   </div>
                 </section>
               </>
             )}
           </div>
         </div>
-        <footer>
+        <footer className="shell">
           <span>
             <ShieldCheck />
             Saved in this tab only

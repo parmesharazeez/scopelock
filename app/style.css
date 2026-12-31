@@ -1,8 +1,9 @@
 :root {
-  --ink: #1c1d20;
-  --muted: #676a72;
-  --line: #e7e7e6;
-  --orange: #ff510a;
+  --ink: #141413;
+  --paper: #faf9f5;
+  --muted: #62625e;
+  --line: #eae8e2;
+  --orange: #fe4602;
   --heading: "Manrope Variable", "Inter Variable", sans-serif;
 }
 * {
@@ -10,7 +11,7 @@
 }
 body {
   margin: 0;
-  background: #f7f7f5;
+  background: var(--paper);
   color: var(--ink);
   font:
     14px/1.5 "Inter Variable",
@@ -124,15 +125,13 @@ small {
   color: var(--muted);
 }
 .shell {
-  width: min(1136px, 91%);
+  width: min(1180px, 88%);
   margin: auto;
 }
 header {
-  background: #fff;
-  border-bottom: 1px solid var(--line);
+  background: var(--paper);
 }
 .header,
-.titleRow,
 .title,
 .actions,
 nav,
@@ -147,28 +146,27 @@ footer span,
   align-items: center;
 }
 .header,
-.titleRow,
 .row,
 footer {
   justify-content: space-between;
   gap: 12px;
 }
 .header {
-  height: 76px;
+  height: 80px;
   position: relative;
 }
 .logo {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
-  font-size: 25px;
-  letter-spacing: -0.06em;
-  font-weight: 830;
-  color: #131416;
+  font-size: 27px;
+  letter-spacing: -0.066em;
+  font-weight: 800;
+  color: var(--ink);
   gap: 8px;
 }
 .logo img {
-  margin-top: -3px;
+  margin: -4px 0 0 -3px;
 }
 nav {
   height: 100%;
@@ -196,11 +194,11 @@ nav button[aria-current] svg {
 nav button[aria-current]:after {
   content: "";
   position: absolute;
-  bottom: -1px;
+  bottom: 14px;
   left: 0;
   right: 0;
   height: 3px;
-  border-radius: 4px 4px 0 0;
+  border-radius: 4px;
   background: var(--orange);
 }
 .actions {
@@ -215,7 +213,7 @@ nav button[aria-current]:after {
 .primary,
 .outline {
   padding: 0 17px;
-  min-height: 41px;
+  min-height: 43px;
   border-radius: 10px;
   font-weight: 610;
   letter-spacing: -0.019em;
@@ -224,21 +222,18 @@ nav button[aria-current]:after {
 }
 .dark,
 .primary {
-  background: #1c1d20;
+  background: var(--ink);
   color: white;
   box-shadow: 0 1px 2px #1b1a1912;
 }
-.dark:hover {
-  background: #36373a;
-}
 .primary {
-  background: #f44b06;
   min-height: 44px;
   padding: 0 19px;
   gap: 13px;
 }
+.dark:hover,
 .primary:hover {
-  background: #d94304;
+  background: #343432;
 }
 .primary svg,
 .dark svg {
@@ -275,22 +270,331 @@ nav button[aria-current]:after {
   width: 15px;
   height: 15px;
 }
-.titleRow {
-  margin: 32px 0 24px;
+.projectBanner {
+  background: var(--orange);
+  color: #111110;
 }
-.title {
-  gap: 10px;
+.projectBanner button:focus-visible {
+  outline-color: #141413;
+}
+.projectGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto clamp(176px, 18vw, 244px);
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  gap: 23px 20px;
+  padding: 31px 0 34px;
+  position: relative;
+}
+.projectName {
   min-width: 0;
 }
-.sample {
-  color: #6a6c71;
-  font-weight: 540;
-  font-size: 12px;
-  line-height: 21px;
-  background: #efefed;
-  border: 1px solid #e1e1de;
-  border-radius: 6px;
-  padding: 1px 8px;
+.projectLabel {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 26px;
+  width: fit-content;
+}
+.projectLabel:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.projectLabel svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.5;
+  margin-left: -5px;
+}
+button.projectLabel:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.title {
+  gap: 12px;
+  margin-top: 10px;
+}
+.title h1 {
+  font:
+    710 clamp(36px, 3.65vw, 52px)/1.06 "Inter Variable",
+    sans-serif;
+  letter-spacing: -0.064em;
+  text-wrap: balance;
+}
+.title .icon {
+  color: inherit;
+  flex: none;
+}
+.title .icon:hover,
+.ghost:hover {
+  background: #fff3;
+}
+.projectGrid .pageActions {
+  grid-column: 1;
+  gap: 12px;
+}
+.pageActions button {
+  min-height: 45px;
+  border-radius: 10px;
+  padding-inline: 18px;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+}
+.ghost {
+  border: 1px solid #25160ed4;
+}
+.pageActions .dark svg:last-child {
+  transition: transform 0.2s;
+}
+.pageActions .dark:hover svg:last-child {
+  transform: translateX(3px);
+}
+.scoreArt {
+  grid-column: 3;
+  grid-row: 1/3;
+  pointer-events: none;
+  position: absolute;
+  height: min(201px, 19vw);
+  width: 108%;
+  right: -5%;
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: auto 100%;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 9%,
+    black 96%,
+    transparent
+  );
+}
+.paperArt {
+  width: auto;
+  aspect-ratio: 0.49;
+  right: 20%;
+  background-position: left center;
+}
+.progress {
+  grid-column: 2;
+  grid-row: 1/3;
+  position: relative;
+  width: 195px;
+  border-radius: 16px;
+  background: var(--paper);
+  border: 1px solid white;
+  padding: 17px 20px 20px;
+  box-shadow:
+    0 8px 17px #3d160e29,
+    0 1px 2px #281a1326;
+  transform: rotate(-3deg);
+}
+.score {
+  font:
+    720 44px/1.1 "Inter Variable",
+    sans-serif;
+  letter-spacing: -0.065em;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 6px 0 1px;
+}
+.score span {
+  font-size: 23px;
+  letter-spacing: -0.05em;
+  font-weight: 600;
+  color: var(--muted);
+}
+.progressText {
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: -0.025em;
+}
+.bars {
+  display: flex;
+  gap: 4px;
+  margin-top: 14px;
+}
+.bars i {
+  height: 6px;
+  border-radius: 2px;
+  flex: 1;
+  background: #e6e3dc;
+  transition: background 0.3s;
+}
+.bars i.solid {
+  background: var(--orange);
+}
+.workspace {
+  padding-top: 28px;
+}
+.card h2 > svg {
+  color: #ec4405;
+}
+@media (min-width: 761px) and (max-width: 1060px) {
+  .projectGrid {
+    column-gap: 10px;
+    padding-block: 26px;
+  }
+  .title h1 {
+    font-size: 3.5vw;
+  }
+  .progress {
+    width: 166px;
+    padding: 14px;
+  }
+  .score {
+    font-size: 38px;
+  }
+  .progressText {
+    font-size: 13px;
+  }
+  .pageActions button {
+    padding-inline: 14px;
+    gap: 8px;
+  }
+}
+@media (max-width: 760px) {
+  .projectGrid {
+    grid-template-columns: minmax(0, 1fr) 30%;
+    grid-template-rows: auto auto auto;
+    gap: 12px 0;
+    padding: 21px 0 24px;
+  }
+  .title {
+    display: block;
+    margin-top: 6px;
+    padding-right: 28px;
+  }
+  .title h1 {
+    font-size: clamp(25px, 7.45vw, 37px);
+    display: inline;
+    text-wrap: balance;
+  }
+  .title .icon {
+    min-width: 28px;
+    height: 30px;
+    margin-right: -28px;
+    vertical-align: text-bottom;
+  }
+  .title svg {
+    width: 16px;
+    height: 16px;
+  }
+  .projectLabel {
+    gap: 7px;
+    min-height: 24px;
+  }
+  .projectLabel:before {
+    width: 6px;
+    height: 6px;
+  }
+  .scoreArt {
+    grid-column: 2;
+    height: min(34vw, 164px);
+    width: 114%;
+    right: -7%;
+  }
+  .paperArt {
+    width: auto;
+    right: 10%;
+  }
+  .progress {
+    grid-column: 1;
+    grid-row: 2;
+    background: none;
+    transform: none;
+    box-shadow: none;
+    border: none;
+    padding: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    flex-wrap: wrap;
+    width: fit-content;
+  }
+  .progress .eyebrow {
+    display: none;
+  }
+  .progressText {
+    font-size: 12px;
+  }
+  .score,
+  .score span {
+    font:
+      700 14px/1.4 "Inter Variable",
+      sans-serif;
+    letter-spacing: -0.02em;
+    color: inherit;
+    gap: 3px;
+    margin: 0;
+  }
+  .bars {
+    width: 100%;
+    margin-top: 2px;
+  }
+  .bars i {
+    height: 5px;
+    background: #fff7;
+  }
+  .bars i.solid {
+    background: var(--ink);
+  }
+  .projectGrid .pageActions {
+    grid-column: 1/-1;
+    gap: 9px;
+    margin-top: 9px;
+  }
+  .pageActions button {
+    flex: 1;
+    padding-inline: 6px;
+    min-height: 43px;
+    font-size: 13px;
+    gap: 7px;
+  }
+  .pageActions svg {
+    width: 16px;
+    height: 16px;
+  }
+  .workspace {
+    padding-top: 18px;
+  }
+  .progress:has(.jump) {
+    --arrow-space: 22px;
+    padding-right: var(--arrow-space);
+  }
+  .progress .jump svg {
+    right: 0;
+    top: 2px;
+  }
+  .progress:has(.jump) .bars {
+    margin-right: calc(-1 * var(--arrow-space));
+    flex-basis: calc(100% + var(--arrow-space));
+  }
+
+  .Review aside {
+    display: contents;
+  }
+  .Review .compare {
+    order: 1;
+  }
+}
+@media (max-width: 360px) {
+  .pageActions button {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .progressText {
+    font-size: 11px;
+  }
+  .progress:has(.jump) {
+    --arrow-space: 18px;
+  }
 }
 .columns {
   display: grid;
@@ -308,66 +612,18 @@ aside,
 .card,
 .compare {
   background: white;
-  border: 1px solid #e4e4e1;
+  border: 1px solid #e6e3db;
   box-shadow:
     0 2px 5px #00000004,
     0 1px 2px #00000004;
   border-radius: 18px;
   overflow: hidden;
 }
-.progress {
-  border-radius: 18px;
-  overflow: hidden;
-  isolation: isolate;
-  background: #fe4501;
-  background-size: auto 100%;
-  padding: 25px 28px;
-  color: #171717;
-  min-height: 204px;
-  box-shadow: 0 2px 5px #00000008;
-  position: relative;
-}
 .eyebrow {
   font-size: 11px;
   letter-spacing: 0.11em;
   text-transform: uppercase;
   font-weight: 740;
-}
-.score {
-  font-size: 62px;
-  line-height: 1.12;
-  letter-spacing: -0.055em;
-  font-weight: 800;
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin-top: 7px;
-}
-.score span {
-  font-size: 32px;
-  letter-spacing: -0.045em;
-  font-weight: 660;
-  color: #5f230b;
-}
-.progressText {
-  font-size: 15px;
-  font-weight: 570;
-  letter-spacing: -0.025em;
-}
-.bars {
-  display: flex;
-  gap: 5px;
-  width: 50%;
-  margin-top: 21px;
-}
-.bars i {
-  height: 7px;
-  border-radius: 3px;
-  flex: 1;
-  background: #fff6;
-}
-.bars i.solid {
-  background: #1b1b1b;
 }
 .request,
 .pad {
@@ -383,7 +639,7 @@ aside,
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   margin-top: 20px;
-  color: #26272b;
+  color: #242420;
 }
 .mark,
 mark {
@@ -414,9 +670,9 @@ mark {
 }
 .legend {
   gap: 19px;
-  margin: 22px 0;
-  padding-bottom: 21px;
-  border-bottom: 1px solid var(--line);
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
 }
 .legend span {
   gap: 7px;
@@ -547,13 +803,13 @@ mark {
   border-radius: 30px;
   min-height: 33px;
   padding: 0 13px;
-  border: 1px solid #e5e5e4;
+  border: 1px solid #e5e3dd;
   color: #53555b;
 }
 .filters button:hover,
 .decision:hover,
 .unresolved button:hover {
-  background: #fafaf9;
+  background: #fbfaf7;
 }
 .filters span {
   opacity: 0.76;
@@ -566,7 +822,7 @@ mark {
   background: var(--dot);
 }
 .filters [aria-pressed="true"] {
-  background: #222326 !important;
+  background: var(--ink) !important;
   color: white;
   border-color: transparent;
 }
@@ -593,9 +849,9 @@ mark {
   width: 100%;
   justify-content: flex-start;
   text-align: left;
-  min-height: 71px;
+  min-height: 67px;
   gap: 15px;
-  padding: 13px 26px 13px 28px;
+  padding: 11px 26px 11px 28px;
 }
 .decision:before {
   content: "";
@@ -604,7 +860,7 @@ mark {
   height: 1px;
   left: 28px;
   right: 28px;
-  background: #ededeb;
+  background: #eeece7;
 }
 .decision:focus-visible {
   outline-offset: -3px;
@@ -612,12 +868,12 @@ mark {
 .tile {
   display: grid;
   place-items: center;
-  width: 39px;
-  height: 39px;
+  width: 37px;
+  height: 37px;
   flex: none;
   border-radius: 11px;
-  background: #f6f6f4;
-  color: #46494f;
+  background: #f6f5f1;
+  color: #494843;
 }
 .tile svg {
   height: 20px;
@@ -867,25 +1123,6 @@ nav [aria-current] .navCount {
   color: #c43900;
   background: #ffebe1;
 }
-.sample {
-  display: inline-flex;
-  gap: 4px;
-  flex: none;
-  align-items: center;
-  line-height: 24px;
-  color: #a84312;
-  background: #fff0e7;
-  border-color: #ffd8c4;
-  border-radius: 20px;
-  padding: 0 10px;
-}
-.sample svg {
-  width: 13px;
-  height: 13px;
-}
-.sample:hover {
-  background: #ffe1d0;
-}
 .pageActions,
 .tools {
   display: flex;
@@ -893,8 +1130,22 @@ nav [aria-current] .navCount {
   gap: 9px;
 }
 .jump {
-  display: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
 }
+.jump svg {
+  width: 16px;
+  height: 16px;
+  position: absolute;
+  right: 17px;
+  top: 17px;
+  transition: transform 0.18s;
+}
+.jump:hover svg {
+  transform: translateY(3px);
+}
+
 .review:focus {
   outline: none;
 }
@@ -943,7 +1194,7 @@ nav [aria-current] .navCount {
   }
   .filters .sort {
     width: 30px;
-    border-color: #e5e5e4;
+    border-color: #e5e3dd;
   }
 }
 @media (max-width: 760px) {
@@ -971,8 +1222,8 @@ nav [aria-current] .navCount {
     padding-inline: 6px;
   }
   .reviewHead .filters .sort {
-    min-height: 29px;
-    width: 27px;
+    min-height: 33px;
+    width: 28px;
   }
   .reviewHead .row h2 {
     gap: 6px;
@@ -989,15 +1240,6 @@ nav [aria-current] .navCount {
   }
   .reviewHead h2 svg {
     display: none;
-  }
-  .titleRow .title {
-    gap: 2px;
-  }
-  .title .sample {
-    font-size: 10px;
-  }
-  .titleRow .title h1 {
-    font-size: 19px;
   }
 }
 
@@ -1041,38 +1283,8 @@ nav [aria-current] .navCount {
   margin-left: auto;
   font-size: 12px;
 }
-.scoreArt {
-  position: absolute;
-  inset: 0 0 0 auto;
-  pointer-events: none;
-  z-index: -1;
-  background-repeat: no-repeat;
-}
-.lockArt {
-  background-size: auto 100%;
-  background-position: right center;
-  width: 49%;
-  mask-image: linear-gradient(to right, transparent, black 8%);
-}
-.paperArt {
-  background-size: auto 105%;
-  background-position: left center;
-  right: 8%;
-  width: auto;
-  aspect-ratio: 0.51;
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    black 6%,
-    black 94%,
-    transparent
-  );
-}
 .score {
   animation: slide 0.32s ease-out;
-}
-.bars i {
-  transition: background 0.35s;
 }
 @keyframes slide {
   from {
@@ -1173,7 +1385,7 @@ dialog:has(.quickExamples) {
 }
 .aiMode {
   padding: 13px 14px;
-  background: #f7f7f5;
+  background: var(--paper);
   border-radius: 11px;
   border: 1px solid var(--line);
   align-items: center;
@@ -1228,16 +1440,16 @@ dialog:has(.quickExamples) {
   place-items: center;
   width: 27px;
   height: 26px;
-  background: #f3f3f1;
-  color: #5d6166;
+  background: #fff0e7;
+  color: #ba3700;
   border-radius: 7px;
 }
 .question textarea {
   min-height: 48px;
   field-sizing: content;
   line-height: 1.6;
-  background: #fafaf9;
-  border-color: #efefed;
+  background: #fbfaf7;
+  border-color: #eae8e1;
   resize: vertical;
 }
 .question textarea:focus {
@@ -1267,7 +1479,7 @@ dialog:has(.quickExamples) {
 }
 .remaining,
 .exclusions {
-  background: #f6f6f4;
+  background: #f6f5f1;
   border-radius: 10px;
   padding: 13px 16px;
   margin-top: 10px;
@@ -1376,10 +1588,6 @@ progress::-webkit-progress-value {
   .Review .compare {
     min-height: 114px;
   }
-  .lockArt {
-    background-size: auto 90%;
-    right: -7px;
-  }
 }
 @media (max-width: 360px) {
   .tools .outline svg,
@@ -1406,29 +1614,14 @@ progress::-webkit-progress-value {
   .details small {
     font-size: 12px;
   }
-  .lockArt {
-    background-size: auto 86%;
-  }
 }
 @media (max-width: 1110px) {
+  .shell {
+    width: 91%;
+  }
   .columns {
     grid-template-columns: minmax(330px, 0.78fr) minmax(0, 1.18fr);
     gap: 18px;
-  }
-  .progress {
-    min-height: 0;
-    padding: 21px 23px;
-    background-size: auto 94%;
-    background-position: calc(100% + 9px) center;
-  }
-  .score {
-    font-size: 54px;
-  }
-  .progressText {
-    font-size: 14px;
-  }
-  .bars {
-    margin-top: 15px;
   }
   .filters button {
     padding: 0 10px;
@@ -1474,16 +1667,6 @@ progress::-webkit-progress-value {
   .reviewHead {
     padding: 17px;
   }
-  .score {
-    font-size: 46px;
-  }
-  .progress {
-    padding: 18px 19px;
-    background-size: auto 89%;
-  }
-  .progressText {
-    font-size: 13px;
-  }
   .decision {
     gap: 8px;
     padding: 12px 16px;
@@ -1509,6 +1692,7 @@ progress::-webkit-progress-value {
   }
   .logo img {
     width: 30px;
+    height: 30px;
   }
   .compare {
     padding: 14px 12px;
@@ -1519,10 +1703,8 @@ progress::-webkit-progress-value {
   }
 }
 @media (max-width: 760px) {
-  .header {
-    height: 66px;
-    align-items: flex-start;
-    padding-top: 14px;
+  html:has(.projectBanner) {
+    scroll-padding-bottom: calc(75px + env(safe-area-inset-bottom));
   }
   .shell {
     width: 91%;
@@ -1536,7 +1718,7 @@ progress::-webkit-progress-value {
     transform: none;
     padding: 0 5% env(safe-area-inset-bottom);
     height: calc(63px + env(safe-area-inset-bottom));
-    background: #fffe;
+    background: #faf9f5f5;
     backdrop-filter: blur(20px);
     border-top: 1px solid var(--line);
     box-shadow: 0 -6px 20px #19110a05;
@@ -1573,36 +1755,8 @@ progress::-webkit-progress-value {
   .toast {
     bottom: 80px;
   }
-  .titleRow .pageActions {
-    width: 100%;
-    justify-content: space-between;
-  }
-  .titleRow .jump {
-    display: inline-flex;
-  }
-  .titleRow .title {
-    width: 100%;
-    flex-wrap: wrap;
-  }
-  .titleRow .sample {
-    display: inline-flex;
-    margin-left: auto;
-  }
-  .titleRow .pageActions:has(button:only-child) {
-    justify-content: flex-end;
-  }
-  .titleRow .primary {
-    flex-grow: 1;
-  }
-  .titleRow .pageActions .jump {
-    flex-grow: 1;
-  }
   .review {
     scroll-margin-top: 14px;
-  }
-  .titleRow h1 {
-    font-size: clamp(20px, 5.8vw, 26px);
-    max-width: 100%;
   }
   .legend {
     gap: 12px;
@@ -1656,12 +1810,6 @@ progress::-webkit-progress-value {
   .dialogBody .field textarea {
     max-height: 27dvh;
   }
-  .progress .scoreArt {
-    right: -4px;
-  }
-  .progress .paperArt {
-    right: 19px;
-  }
   .Review .compare {
     min-height: 110px;
     padding: 16px 20px;
@@ -1693,6 +1841,7 @@ progress::-webkit-progress-value {
     gap: 4px;
   }
   .logo {
+    font-size: 23px;
     height: 35px;
     gap: 5px;
   }
@@ -1710,44 +1859,11 @@ progress::-webkit-progress-value {
     width: 100%;
     gap: 16px;
   }
-  .titleRow {
-    margin: 22px 0 18px;
-    flex-wrap: wrap;
-    gap: 14px;
-  }
-  .title {
-    gap: 6px;
-  }
   h1 {
     font-size: 24px;
   }
   h2 {
     font-size: 18px;
-  }
-  .titleRow .primary {
-    font-size: 13px;
-    padding: 0 14px;
-    min-height: 37px;
-    border-radius: 9px;
-  }
-  .sample {
-    font-size: 10px;
-    padding: 0 6px;
-  }
-  .progress {
-    background-size: auto 100%;
-    background-position: right center;
-    padding: 20px 23px;
-  }
-  .score {
-    margin-top: 4px;
-    font-size: 49px;
-  }
-  .score span {
-    font-size: 26px;
-  }
-  .bars {
-    max-width: 165px;
   }
   .request,
   .pad,
@@ -1755,8 +1871,8 @@ progress::-webkit-progress-value {
     padding: 19px;
   }
   .legend {
-    margin: 15px 0;
-    padding-bottom: 15px;
+    margin-top: 15px;
+    padding-top: 12px;
   }
   .evidence {
     margin-top: 11px;
@@ -1773,7 +1889,7 @@ progress::-webkit-progress-value {
     justify-content: space-between;
   }
   .filters button {
-    min-height: 30px;
+    min-height: 33px;
     font-size: 11.5px;
     padding: 0 8px;
     gap: 4px;
@@ -1796,15 +1912,9 @@ progress::-webkit-progress-value {
     padding: 0 10px;
   }
 }
-@media (min-width: 470px) and (max-width: 760px) {
+@media (min-width: 535px) and (max-width: 760px) {
   .tile {
     display: grid;
-  }
-  .progress {
-    padding: 26px;
-  }
-  .score {
-    font-size: 64px;
   }
   .filters i {
     display: block;
@@ -1819,13 +1929,6 @@ progress::-webkit-progress-value {
   }
 }
 @media (max-width: 410px) {
-  .progress {
-    background-size: auto 93%;
-    background-position: calc(100% + 6px) center;
-  }
-  .progressText {
-    font-size: 12px;
-  }
   .filters {
     gap: 4px;
   }
