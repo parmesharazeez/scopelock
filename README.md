@@ -12,12 +12,18 @@ Start on the [homepage](https://scopelock-codeflux.vercel.app/). Use the interac
 
 ### Inside the [dashboard](https://scopelock-codeflux.vercel.app/dashboard)
 
-1. Open the clothing brand sample. Look for three confirmed decisions out of eight. Select **modern** to see the sentence and inspect the style finding.
+1. Open the clothing brand sample. Look for three confirmed decisions out of eight. Select **modern** to inspect the client’s wording. Close the dialog and choose **Save baseline** to keep a copy of the three confirmed decisions.
 2. Open **Two-build test**. Compare chat orders with website checkout. Neither option enters the checklist.
 3. Choose **Client questions**. Edit or copy the questions. The order method comes before the visual reference.
-4. Choose **Add client reply**, **Use sample reply**, then **Review changes**. Inspect and tick each of the four changes, including the payment exclusion. Check the added and removed tasks under **Brief changes**, then apply them. **Undo reply** restores the previous project until the next edit or refresh.
+4. Choose **Add client reply**, **Use sample reply**, then **Review changes**. Select the order method, product count, content supply and payment exclusion. Leave any unconfirmed AI suggestions unchecked. Check the added and removed tasks under **Brief changes**, then apply them. Open **4 changes since baseline** and preview the client update. **Undo reply** restores the previous project until the next edit or refresh.
 5. Open **Brief**. Six decisions should now be confirmed. Look for the shirt and size in the WhatsApp check, online payments in the exclusions, and the launch date and visual reference still open. Select **Client preview**. Read the open questions and toggle the deliverables checklist. Copy the document, download the text or use **Print / PDF** to save a copy.
 6. Choose **New request** and try “Build a website with Stripe checkout. No online payments. Launch by 03/04/2027.” Review the flagged decisions. Check that the checklist contains no checkout task and that the questions ask for the month in words.
+
+## Compare a quote with later changes
+
+Save a baseline from the dashboard before agreeing on a quote. Each project can keep one baseline in the current tab. As you review replies and edit decisions, ScopeLock tracks added, changed and reopened decisions as well as newly excluded work and removed exclusions. **Copy client update** prepares a message for the client without sending it.
+
+The comparison uses confirmed decisions and exclusions only. Manual export edits, checklist progress, notes and unconfirmed suggestions stay separate. Editing the original request retains the baseline. Starting a different project or clearing this one removes it. Use **Replace baseline** after agreeing on a revised scope.
 
 ## Try Gemini on Vercel
 
@@ -63,9 +69,9 @@ Copy .env.example to .env.local and set GEMINI_API_KEY on the server to enable G
 
 ## Limits and verification
 
-English pattern matching can miss unusual phrasing, misunderstand negation or mistake a product price for a budget. Each field holds one decision, so check complex or multi-feature requests manually. Dates with two plausible month positions are flagged. The app does not resolve regional or relative dates or validate every date format. Exclusion checks cover common project, feature and workflow terms. Review manual edits before sharing. Source matches show evidence, not proof of meaning. Drafts do not sync across devices. Use download before closing a tab.
+English pattern matching can miss unusual phrasing, misunderstand negation or mistake a product price for a budget. Each field holds one decision, so check complex or multi-feature requests manually. The date checks flag ambiguous numeric dates and impossible days in common named, numeric and ISO dates. The app does not resolve regional or relative dates or validate every date format. Exclusion checks cover common project, feature and workflow terms. Review manual edits before sharing. Source matches show evidence, not proof of meaning. Drafts do not sync across devices. Use download before closing a tab.
 
-The automated tests include 20 labeled example messages, targeted checks for exclusions, conflicting dates and invalid model evidence, and fifteen browser scenarios at desktop and phone sizes. These are regression checks. The proposed freelancer study and an independent accuracy benchmark have not been run.
+The automated tests include 20 labeled example messages, targeted checks for exclusions, conflicting dates and invalid model evidence, baseline comparisons, and seventeen browser scenarios at desktop and phone sizes. These are regression checks. The proposed freelancer study and an independent accuracy benchmark have not been run.
 
 ## Credits
 

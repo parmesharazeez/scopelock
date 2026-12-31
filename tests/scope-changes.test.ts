@@ -157,3 +157,40 @@ test("Invalid dates stay out of confirmed scope", () => {
     );
   assert.equal(analyze("Launch by 2028-02-29.").items.date.status, "Confirmed");
 });
+
+test("Month length and leap years apply to named and regional launch dates", () => {
+  for (const date of [
+    "31 Apr 2027",
+    "Feb 29, 2027",
+    "31/04/2027",
+    "02/29/2027",
+    "June 31",
+    "04-31-27",
+    "April 31st",
+    "29th February 2100",
+  ]) {
+    const review = analyze("Launch by " + date + ".");
+    assert.equal(review.items.date.status, "Unclear", date);
+    assert.match(
+      info(review.items).questions.date,
+      /not a valid calendar date/,
+      date,
+    );
+    assert.doesNotMatch(brief(review).body, /Launch date/);
+  }
+  for (const date of [
+    "29 February 2028",
+    "Feb 29",
+    "March 1st, 2027",
+    "30/04/2027",
+    "02/29/2028",
+    "11/11",
+    "2028-02-29",
+    "15th August 2027",
+  ])
+    assert.equal(
+      analyze("Launch by " + date + ".").items.date.status,
+      "Confirmed",
+      date,
+    );
+});

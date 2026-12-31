@@ -56,6 +56,10 @@ const faqs = [
       : "Your project stays in this tab and survives a refresh. When available, Gemini is on by default. Clicking Review request or Review changes sends only the displayed message or reply through our server to Google. Remove private details first. Turn off Review with Gemini to keep both local in this tab.",
   ],
   [
+    "What if the client changes the scope?",
+    "Choose Save baseline before you agree on a quote. ScopeLock compares later decisions and exclusions with that saved scope. Review what changed and copy a summary to confirm the changes with your client.",
+  ],
+  [
     "Can I send the brief to my client?",
     "Open Brief and choose Client preview. Check the scope and remaining questions, choose whether to include the checklist, then copy the text, download it or print to PDF. You decide when and where to send it.",
   ],

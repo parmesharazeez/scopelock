@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { previewReply } from "../../lib/reply";
+import { compareScope, snapshot, type Baseline } from "../../lib/baseline";
+import { BaselineCard, BaselineReview } from "./baseline";
 import { ReplyImpact } from "./reply-impact";
 import {
   ClientDocument,
@@ -75,6 +77,7 @@ import {
 } from "../../lib/scope";
 
 type Project = Analysis & {
+  baseline?: Baseline;
   title: string;
   request: string;
   replies: string[];
@@ -89,6 +92,7 @@ type Project = Analysis & {
 type Tab = "Review" | "Questions" | "Brief";
 type Modal =
   | "ai"
+  | "baseline"
   | "samples"
   | "help"
   | "new"
@@ -422,6 +426,7 @@ export default function Page() {
   const { labels, questions, pair, store, booking } = info(items);
   const { open, body, tasks } = brief(p);
   const score = 8 - open.length;
+  const scopeChanges = p.baseline ? compareScope(p.baseline, p) : [];
   const q = (k: Key) => p.questions[k] ?? questions[k];
   const questionText = open
     .map(q)
@@ -557,6 +562,7 @@ export default function Page() {
           examples.some((ex) => ex.text === text.trim()),
         ),
         ai: engine,
+        baseline: modal === "edit" ? p.baseline : undefined,
       });
       return;
     }
@@ -983,6 +989,13 @@ export default function Page() {
                   </button>
                 )}
               </section>
+            )}
+            {(p.baseline || score > 0 || p.exclusions.length > 0) && (
+              <BaselineCard
+                saved={p.baseline}
+                count={scopeChanges.length}
+                open={() => show("baseline")}
+              />
             )}
           </aside>
           <div className="mainCol">
@@ -1426,6 +1439,33 @@ export default function Page() {
           {notice}
         </div>
       )}
+      {modal === "baseline" && (
+        <ModalBox
+          title={
+            p.baseline
+              ? scopeChanges.length
+                ? "Scope changes"
+                : "Saved baseline"
+              : "Save a scope baseline"
+          }
+          close={close}
+        >
+          <BaselineReview
+            title={p.title}
+            saved={p.baseline}
+            current={snapshot(p)}
+            changes={scopeChanges}
+            save={() => {
+              set({
+                ...p,
+                baseline: { ...snapshot(p), saved: new Date().toISOString() },
+              });
+              close();
+              flash("Baseline saved in this tab");
+            }}
+          />
+        </ModalBox>
+      )}
       {modal === "ai" && (
         <ModalBox title="Check with Gemini" close={close}>
           <p>
@@ -1495,7 +1535,9 @@ export default function Page() {
           <h3>2. Resolve open decisions</h3>
           <p>
             Compare possible builds, copy your questions into chat, then add the
-            client’s reply. Select only the changes you approve.
+            client’s reply. Select only the changes you approve. Use{" "}
+            <b>Save baseline</b> before a reply to compare later decisions with
+            the original scope.
           </p>
           <h3>3. Share your brief</h3>
           <p>
@@ -1511,8 +1553,8 @@ export default function Page() {
       {modal === "clear" && (
         <ModalBox title="Clear this project?" close={close}>
           <p>
-            This removes your request, replies and edits from this tab and
-            restores the sample.
+            This removes your request, replies, baseline and edits from this tab
+            and restores the sample.
           </p>
           <button className="dark full" onClick={() => replace(initial)}>
             Clear and restore sample
@@ -1640,12 +1682,17 @@ export default function Page() {
               (modal === "edit" ||
                 !p.demo ||
                 p.replies.length > 0 ||
+                p.baseline ||
                 dirty ||
                 keys.some((k) => p.items[k].manual) ||
                 Object.keys(p.questions).length > 0) && (
                 <p className="warning">
                   Reviewing this message replaces the current project and its
                   edits.
+                  {p.baseline &&
+                    (modal === "edit"
+                      ? " Your baseline will stay available."
+                      : " The saved baseline will also be cleared.")}
                 </p>
               )}
             {available ? (

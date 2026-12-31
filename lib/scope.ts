@@ -112,30 +112,55 @@ export function reconcileExclusions({ items, exclusions }: Analysis): Analysis {
   return { items: next, exclusions };
 }
 
+const monthNames = [
+  "jan",
+  "feb",
+  "mar",
+  "apr",
+  "may",
+  "jun",
+  "jul",
+  "aug",
+  "sep",
+  "oct",
+  "nov",
+  "dec",
+];
+const invalidDate =
+  "This calendar date is invalid. Ask for the intended launch date.";
+
+function calendarWarning(month: number, day: number, year?: string) {
+  // Use a leap year when the year is unspecified. February 29 may be valid.
+  const fullYear = year ? Number(year) + (year.length === 2 ? 2000 : 0) : 2000;
+  const limit = new Date(Date.UTC(fullYear, month, 0)).getUTCDate();
+  return month < 1 || month > 12 || day < 1 || day > limit ? invalidDate : "";
+}
 function dateWarning(d: string, part: string) {
   const iso = d.match(/^(\d{4})[-/](\d\d?)[-/](\d\d?)$/);
-  if (iso) {
-    const [, year, month, day] = iso.map(Number);
-    const limit = new Date(Date.UTC(year, month, 0)).getUTCDate();
-    if (month < 1 || month > 12 || day < 1 || day > limit)
-      return "This calendar date is invalid. Ask for the intended launch date.";
+  const numeric = d.match(/^(\d\d?)[/-](\d\d?)(?:[/-](\d{2,4}))?$/);
+  const named = d.match(
+    /^(?:(\d{1,2})(?:st|nd|rd|th)?[ -])?([a-z]+)(?:[ -](\d{1,2})(?:st|nd|rd|th)?)?(?:,? (\d{4}))?$/i,
+  );
+  let warning = "";
+  if (iso) warning = calendarWarning(Number(iso[2]), Number(iso[3]), iso[1]);
+  else if (numeric) {
+    const first = Number(numeric[1]),
+      second = Number(numeric[2]);
+    if (first && second && first <= 12 && second <= 12 && first !== second)
+      return "The day and month could be reversed. Ask for the month in words.";
+    if (numeric[3]?.length === 3) return invalidDate;
+    warning = calendarWarning(
+      Math.min(first, second),
+      Math.max(first, second),
+      numeric[3],
+    );
+  } else if (named) {
+    const month = monthNames.indexOf(named[2].slice(0, 3).toLowerCase()) + 1;
+    if (month && named[1] && named[3]) return invalidDate;
+    if (month && (named[1] || named[3]))
+      warning = calendarWarning(month, Number(named[1] || named[3]), named[4]);
   }
-  const numeric = d.match(/^(\d\d?)[/-](\d\d?)(?:[/-]\d{2,4})?$/);
-  if (
-    numeric &&
-    (Number(numeric[1]) < 1 ||
-      Number(numeric[2]) < 1 ||
-      Math.min(Number(numeric[1]), Number(numeric[2])) > 12 ||
-      Math.max(Number(numeric[1]), Number(numeric[2])) > 31)
-  )
-    return "This calendar date is invalid. Ask for the intended launch date.";
-  if (
-    numeric &&
-    Number(numeric[1]) <= 12 &&
-    Number(numeric[2]) <= 12 &&
-    Number(numeric[1]) !== Number(numeric[2])
-  )
-    return "The day and month could be reversed. Ask for the month in words.";
+  if (warning) return warning;
   if (!/\d/.test(d) || /^[a-z]+ \d{4}$/i.test(d))
     return "Ask for a specific launch date.";
   return !/(launch|deadline|live|by |ready|deliver|finish|due|complete|publish|within|before|release)/i.test(
@@ -348,6 +373,11 @@ export function info(items: Findings) {
       "Which of these options should we include at launch: " +
       items.flow.value +
       "?";
+  if (items.date.reason === invalidDate)
+    questions.date =
+      "Could you check the launch date? “" +
+      items.date.value +
+      "” is not a valid calendar date.";
   if (items.date.reason.startsWith("The day and month"))
     questions.date =
       "Could you write out the month in the launch date " +

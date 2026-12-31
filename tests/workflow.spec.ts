@@ -318,3 +318,80 @@ test("An exclusion removes conflicting work from the brief until resolved", asyn
   await expect(paper).toContainText("write out the month");
   await expect(paper).not.toContainText("Stripe");
 });
+
+test("A baseline compares approved changes, survives refresh and can be replaced explicitly", async ({
+  page,
+}) => {
+  const btn = (name: string | RegExp) =>
+    page.getByRole("button", { name, exact: typeof name === "string" });
+  const dialog = page.getByRole("dialog");
+  await btn(/^Save baseline/).click();
+  await expect(dialog).toContainText("₹20,000");
+  await expect(dialog).not.toContainText("ASAP");
+  await dialog.getByRole("button", { name: "Save baseline" }).click();
+  await btn("Add client reply").click();
+  await btn("Use sample reply").click();
+  await btn("Review changes").click();
+  for (const box of await dialog.getByRole("checkbox").all()) await box.check();
+  await btn("Apply changes (4)").click();
+  await btn(/4 changes since baseline/).click();
+  await expect(dialog).toContainText("No online payments");
+  await btn("Copy client update").click();
+  const message = await page.evaluate(() => navigator.clipboard.readText());
+  expect(message).toContain("WhatsApp");
+  expect(message).toContain("12 shirts");
+  expect(message).not.toMatch(/ASAP|modern|20,000/);
+  await btn("Close dialog").click();
+  await btn("Undo reply").click();
+  await expect(btn(/^View baseline/)).toBeVisible();
+  await page.locator(".decision").filter({ hasText: "Budget" }).click();
+  await page.getByRole("textbox", { name: "Decision wording" }).fill("₹35,000");
+  await btn("Save decision").click();
+  await page.reload();
+  await btn("Brief").click();
+  await btn(/1 change since baseline/).click();
+  await expect(dialog).toContainText("Previously · Around ₹20,000");
+  await expect(dialog).toContainText("₹35,000");
+  await btn("Replace baseline").click();
+  await btn("Cancel").click();
+  await expect(dialog).toContainText("Previously · Around ₹20,000");
+  await btn("Replace baseline").click();
+  await btn("Confirm replacement").click();
+  await btn(/^View baseline/).click();
+  await expect(dialog).toContainText("₹35,000");
+  await expect(dialog).not.toContainText("20,000");
+});
+
+test("Editing the request keeps the baseline while a new project clears it and flags impossible dates", async ({
+  page,
+}) => {
+  const btn = (name: string | RegExp) =>
+    page.getByRole("button", { name, exact: typeof name === "string" });
+  await btn(/^Save baseline/).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Save baseline" })
+    .click();
+  await btn("Edit").click();
+  await page
+    .getByRole("textbox", { name: "Client message" })
+    .fill("Build a store website. Budget $1000.");
+  await btn("Review request").click();
+  await expect(btn(/changes since baseline/)).toBeVisible();
+  await btn("New request").click();
+  await page
+    .getByLabel("Client message")
+    .fill("A site for a clinic. Launch June 31.");
+  await expect(page.getByRole("dialog")).toContainText(
+    "baseline will also be cleared",
+  );
+  await btn("Review request").click();
+  await expect(btn(/^Save baseline/)).toBeVisible();
+  await expect(btn(/changes since baseline/)).toHaveCount(0);
+  await btn("Brief").click();
+  await expect(page.locator(".summary")).not.toContainText("June 31");
+  await btn("Client preview").click();
+  const doc = page.getByRole("article", { name: "Client brief" });
+  await expect(doc).toContainText("not a valid calendar date");
+  await expect(doc).not.toContainText(/baseline|₹20,000/);
+});

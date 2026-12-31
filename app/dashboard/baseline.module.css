@@ -1,0 +1,151 @@
+.card {
+  width: 100%;
+  text-align: left;
+  padding: 17px 19px;
+  gap: 12px;
+  justify-content: flex-start;
+}
+.card:hover {
+  border-color: #abada5;
+}
+.card > span:nth-child(2) {
+  min-width: 0;
+  flex: 1;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: #f4f3ef;
+  width: 37px;
+  height: 37px;
+  flex: none;
+}
+.card strong {
+  display: block;
+  font: 760 16px/1.28 var(--heading);
+  letter-spacing: -0.035em;
+}
+.card small,
+.panel > small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 450;
+  margin-top: 3px;
+}
+.changed {
+  border-color: #ffc4a8;
+  background: #fff8f2;
+}
+.changed .icon {
+  background: #ffe5d5;
+  color: #b33306;
+}
+.changed:hover {
+  border-color: var(--orange);
+}
+.panel {
+  display: grid;
+  gap: 13px;
+}
+.panel > p {
+  margin: 0;
+  color: #52524c;
+}
+.meta,
+.actions,
+.diff li div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.meta {
+  color: #565650;
+  font-size: 13px;
+}
+.meta svg {
+  width: 16px;
+  height: 16px;
+}
+.actions {
+  justify-content: flex-end;
+}
+.rows,
+.diff {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.rows div,
+.diff li {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+.rows div {
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  gap: 10px;
+}
+.rows dt,
+.before {
+  color: var(--muted);
+  font-size: 13px;
+}
+.rows dd {
+  margin: 0;
+  font-weight: 560;
+}
+.diff li:first-child {
+  padding-top: 0;
+}
+.diff li div {
+  justify-content: space-between;
+}
+.diff span {
+  display: block;
+  margin-top: 4px;
+  white-space: pre-wrap;
+}
+.diff small {
+  font-weight: 600;
+  padding: 2px 8px;
+  background: #fff0e1;
+  color: #93401c;
+  border-radius: 20px;
+}
+.diff small[data-kind="Added"] {
+  background: #e4f6ee;
+  color: #106043;
+}
+.diff small[data-kind="Excluded"] {
+  background: #f1f0ec;
+  color: #56554e;
+}
+.panel details {
+  margin: 0;
+}
+.panel summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.message {
+  margin-top: 12px;
+  white-space: pre-wrap;
+  background: var(--paper);
+  border-radius: 12px;
+  padding: 14px;
+  user-select: all;
+}
+@media (max-width: 760px) {
+  .card {
+    order: 2;
+    padding: 15px;
+    gap: 10px;
+  }
+  .changed {
+    order: 0;
+  }
+}
