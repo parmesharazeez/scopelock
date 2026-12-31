@@ -4,7 +4,7 @@ export const schema = z
   .array(
     z.object({
       field: z.enum(keys),
-      sentence: z.number().int().positive(),
+      sentence: z.number().int().min(1).max(5000),
       quote: z.string().min(1).max(500),
     }),
   )

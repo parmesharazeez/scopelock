@@ -1,15 +1,23 @@
 import { z } from "zod";
 import { sentences } from "../../../lib/scope";
 import { schema, verify } from "../../../lib/verify";
+import { createLimiter } from "../../../lib/limits";
+const allowed = createLimiter();
 export const dynamic = "force-dynamic";
 export function GET() {
-  return Response.json({ available: !!process.env.GEMINI_API_KEY });
+  return Response.json({ available: !!process.env.GEMINI_API_KEY?.trim() });
 }
 export async function POST(req: Request) {
-  const key = process.env.GEMINI_API_KEY;
-  const unavailable = () =>
-    Response.json({ error: "Use local review" }, { status: 503 });
-  if (!key) return unavailable();
+  const key = process.env.GEMINI_API_KEY?.trim();
+  function unavailable(reason: string, status = 503) {
+    return Response.json(
+      { error: reason },
+      { status, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  if (!key) return unavailable("disabled");
+  if (req.headers.get("sec-fetch-site") === "cross-site")
+    return unavailable("origin", 403);
   if (
     !req.headers.get("content-type")?.startsWith("application/json") ||
     Number(req.headers.get("content-length")) > 32000
@@ -22,6 +30,12 @@ export async function POST(req: Request) {
     })
     .safeParse(await req.json().catch(() => null));
   if (!body.success) return new Response(null, { status: 400 });
+  if (
+    !allowed(
+      req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local",
+    )
+  )
+    return unavailable("rate_limit", 429);
   const text = body.data.text;
   const model = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
   try {
@@ -33,7 +47,7 @@ export async function POST(req: Request) {
         ":generateContent",
       {
         method: "POST",
-        signal: AbortSignal.timeout(11000),
+        signal: AbortSignal.timeout(15000),
         cache: "no-store",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({
@@ -56,19 +70,42 @@ export async function POST(req: Request) {
             },
           ],
           generationConfig: {
+            maxOutputTokens: 2048,
             responseMimeType: "application/json",
             responseJsonSchema: output,
           },
         }),
       },
     );
-    if (!result.ok) return unavailable();
+    if (!result.ok) {
+      if (result.status === 429) return unavailable("quota", 429);
+      const problem = await result.json().catch(() => null);
+      if (
+        problem?.error?.details?.some(
+          (d: { reason?: string }) => d?.reason === "API_KEY_INVALID",
+        )
+      )
+        return unavailable("key");
+      return unavailable("provider_" + result.status);
+    }
     const response = await result.json();
     return Response.json(
-      verify(text, JSON.parse(response.candidates[0].content.parts[0].text)),
+      verify(
+        text,
+        JSON.parse(
+          response.candidates[0].content.parts
+            .filter((part: { thought?: boolean }) => !part.thought)
+            .map((part: { text: string }) => part.text)
+            .join(""),
+        ),
+      ),
       { headers: { "Cache-Control": "no-store" } },
     );
-  } catch {
-    return unavailable();
+  } catch (e) {
+    return unavailable(
+      e instanceof Error && e.name === "TimeoutError"
+        ? "timeout"
+        : "invalid_response",
+    );
   }
 }
