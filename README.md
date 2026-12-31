@@ -1,0 +1,58 @@
+# ScopeLock
+
+Codeflux · CodeAtScale Hackathon · Round 2
+
+ScopeLock helps a freelancer check a website request before quoting. It keeps the client's wording next to eight editable decisions, then turns approved details into a brief and checklist. No signup, account, database or API key is required.
+
+## Try the demo
+
+1. Open the clothing brand sample. Look for three confirmed decisions out of eight. Select **modern** to see the sentence and inspect the style finding.
+2. Open **Two-build test**. Compare chat orders with website checkout. Neither option enters the checklist.
+3. Choose **Client questions**. Edit or copy the questions. The order method comes before the visual reference.
+4. Choose **Add client reply**, **Use sample reply**, then **Review changes**. Inspect and tick each of the four changes, including the payment exclusion. Apply them.
+5. Open **Brief**. Six decisions should now be confirmed. Look for the shirt and size in the WhatsApp check, online payments in the exclusions, and the launch date and visual reference still open. Copy, download or print the brief.
+6. Choose **New request** and try “We need a booking site. Launch March 5. Launch March 10.” Check the conflicting launch date and edit it.
+
+## Run locally
+
+Use Node.js 22.13+ or 24+ and npm. Run these commands in the repository root.
+
+~~~sh
+npm ci
+npm run dev
+~~~
+
+Open http://localhost:3000. To run the optimized server, use npm run build followed by npm start.
+
+~~~sh
+npm run typecheck
+npm test
+npx playwright install chromium
+npm run test:e2e
+~~~
+
+The browser tests start the local server if needed. Set BASE to a deployed URL with a trailing slash to run them against a live app.
+
+A browser-only export is available via npm run build:static. For project hosting, run NEXT_PUBLIC_BASE_PATH=/scopelock npm run build:static and serve out/ at that path. Static exports omit the optional API. Add an empty .nojekyll to the exported directory when hosting on GitHub Pages.
+
+## How the review works
+
+- The Next.js App Router renders a React workspace. The interface uses TypeScript, CSS, Lucide icons and locally served Inter and Manrope fonts. The lock illustration comes from the team's Round 1 proposal.
+- lib/scope.ts recognizes common English website requests. Rules keep exact quotes and source sentences, flag tentative or conflicting details and separate exclusions. The eight fields cover project type, main feature, budget, launch date, visual style, user journey, scope size and content responsibility.
+- Ordering and booking each have two possible builds. Other topics use an open question. A fixed dependency order prioritizes the core feature and workflow before styling.
+- Users approve reply changes individually. Confirmed values populate a draft. Open decisions appear separately. Recalculating a brief after a scope change resets manual export edits and checkmarks.
+- The current project is stored in sessionStorage for this tab. Remove confidential details before pasting. Clear project restores the sample. Questions are copied manually. The app never sends a message to a client.
+
+## Optional server integration
+
+Copy .env.example to .env.local and set GEMINI_API_KEY on the server to offer an opt-in Gemini review. The default local review sends no request text. With consent, the server sends numbered sentences, validates structured output with Zod, checks each quoted span against its cited sentence and labels new suggestions unclear. A timeout or invalid response falls back to local rules. The public demo uses local rules. No live model quality results are claimed. Configure access limits and a provider quota before exposing a paid endpoint.
+
+## Limits and verification
+
+English pattern matching can miss unusual phrasing, misunderstand negation or mistake a product price for a budget. Each field holds one decision, so check complex or multi-feature requests manually. Launch-date detection does not resolve regional or relative dates. Source matches show evidence, not proof of meaning. Drafts do not sync across devices. Use download before closing a tab.
+
+The automated tests include 20 labeled example messages, targeted checks for exclusions, conflicting dates and invalid model evidence, and two end-to-end journeys at desktop and phone sizes. These are regression checks. The proposed freelancer study and an independent accuracy benchmark have not been run.
+
+## Credits
+
+Project concept and sample workflow by Codeflux. ChatGPT assisted with the original proposal and OpenAI image generation supplied the cover artwork. Codex assisted with implementation, test cases and documentation for this round.

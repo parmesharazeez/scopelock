@@ -1,0 +1,330 @@
+export const sample =
+  "I need a modern website for my clothing brand with online ordering. Budget around ₹20,000. Can we launch ASAP?";
+export const sampleReply =
+  "WhatsApp only. Include the shirt and size in the message. No online payments. I’ll send photos and descriptions for all 12 shirts.";
+export const keys = [
+  "project",
+  "feature",
+  "budget",
+  "date",
+  "style",
+  "flow",
+  "size",
+  "content",
+] as const;
+export type Key = (typeof keys)[number];
+export const states = ["Confirmed", "Unclear", "Missing"] as const;
+export type Status = (typeof states)[number];
+export type Finding = {
+  status: Status;
+  value: string;
+  source: string;
+  quote: string;
+  reason: string;
+  manual?: boolean;
+};
+export type Findings = Record<Key, Finding>;
+export type Analysis = { items: Findings; exclusions: string[] };
+export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export const sentences = (s: string) =>
+  s
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+const maybe =
+  /\b(maybe|might|possibly|considering|not sure|perhaps|unsure|optional|tbd|undecided|tentative|ideally|if possible|could add|or)\b/i;
+const negative =
+  /\b(no|never|not|without|don['’]t|won['’]t|can['’]t|isn['’]t|exclude[ds]?|avoid|skip|unnecessary|except|remove)\b/i;
+const end = (s: string) => s.replace(/[.!?]+$/, "");
+const date =
+  /\b(?:\d{1,2}(?:st|nd|rd|th)?[ -])?(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:[ -]\d{1,2}(?:st|nd|rd|th)?)?(?:,? \d{4})?\b|\b(?:\d{4}[-/]\d\d?[-/]\d\d?|\d\d?[/-]\d\d?(?:[/-]\d{2,4})?|(?:in |within )?\d+ (?:days?|weeks?|months?)|asap|soon(?:est)?|urgent(?:ly)?|quickly|tomorrow|next (?:week|month)|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/gi;
+const price =
+  /(?:(?:around|about|roughly|approx\.?|under|up to|max|between|below)\s+)?(?:(?:₹|\$|€|£|rs\.?|inr|usd|eur|gbp)\s*\d[\d,.]*(?:\s?[kK]|\s+lakhs?)?|\d[\d,.]*\s?(?:k\b|lakhs?|rupees|dollars|inr|usd|eur|gbp))(?:\s*(?:-|–|to|and)\s*[₹$€£]?\s*\d[\d,.]*k?)?/gi;
+const types =
+  /\b(?:(?:portfolio|business|e-?commerce|restaurant|corporate|booking|blog|marketing|wedding|travel|mobile|web|clothing|agency|personal|real estate|fitness|photography|one[- ]page|school|company|shopify|wordpress) )?(?:website|web site|site|landing page|online (?:store|shop)|webstore|app|dashboard|platform|portal|webshop|marketplace|portfolio|blog)\b(?: for (?:my |our |a |an |the )?[\w&'-]+(?: (?:brand|agency|business|company|shop|store|studio|clinic|firm|salon|practice|service|startup|restaurant|cafe|bakery))?)?/i;
+const features =
+  /\b(?:online order(?:s|ing)?|order(?:s|ing)? online|order(?:s|ing)? (?:via|through|on|by) whatsapp|online (?:store|shop)|e-?commerce|sell (?:online|products)|(?:online |appointment |table |class |room |event )?(?:bookings?|reservations?)|book (?:appointments?|a table|classes|rooms?)|(?:contact|inquiry|enquiry|lead|registration|signup|sign-up|quote|request) form|contact page|portfolio gallery|(?:image |photo )?gallery|newsletter|live chat|product (?:catalogue?|listing)|shopping cart|checkout|online payment[s]?|user accounts?|login|blog|search|subscriptions?|menu|donations?)\b/i;
+const method =
+  /\b(?:whats\s?app(?: only)?|(?:stripe|razorpay|paypal)(?: checkout)?|(?:website |online |on[- ]site )?checkout|(?:pay|payments?) online|online payments?|cash on delivery|(?:google|outlook) calendar|calendly|(?:by |via )?(?:phone|email) only|(?:contact|enquiry|inquiry) form|live availability)\b/i;
+const qty =
+  /\b(?:about |around |roughly |up to |over )?\d+[\d,]*(?:\s*[-–]\s*\d+)?[- ](?:products?|items?|shirts?|t-shirts?|dresses|skus?|designs?|pages?|screens?|offerings?|services?|classes|rooms?|photos?|images?|locations?|sections?|courses?|listings?|pieces?|styles?|shoes|posts?|projects?|meals?|dishes|packages?|books?)\b/i;
+const assets =
+  /\b(?:photos?|images?|pictures?|descriptions?|content|copy|text|assets|logos?|photography|branding|videos?)\b/i;
+const supplier =
+  /\b(?:provide|send|supply|write|deliver|share|prepare|have|ready|create|give|handle|from us|provided|supplied|available|bring|you do|will do)\b/i;
+const design =
+  /\b(?:modern|minimalist|minimal|simple|clean|premium|sleek|professional|bold|luxury|elegant|colorful|colourful|stylish|beautiful|contemporary|trendy|fresh|cool|nice|user-friendly|dark mode|black and white|bright|vibrant)\b/i;
+export function analyze(text: string): Analysis {
+  const lines = sentences(text);
+  const items = Object.fromEntries(
+    keys.map((k) => [
+      k,
+      { status: "Missing", value: "", source: "", quote: "", reason: "" },
+    ]),
+  ) as Findings;
+  const exclusions: string[] = [];
+  for (const line of lines) {
+    const parts = line.split(
+      /(?:,\s+|\s+(?:but|and)\s+)(?=(?:no |never |not |without |don['’]t |skip |exclude |avoid |we |i |we['’]|i['’]|please |need |use |include |only |just ))|;\s*|\s+but\s+/i,
+    );
+    for (const part of parts) {
+      const excluded = negative.test(part);
+      if (
+        excluded &&
+        !/\b(?:not sure|not decided|not yet|no idea|no budget|not ready|no deadline|not confirmed|not available|not final|not only|no later)\b/i.test(
+          part,
+        )
+      ) {
+        exclusions.push(end(part.trim()));
+      }
+      const add = (k: Key, q: string | undefined, v?: string, why = "") => {
+        if (!q) return;
+        const quote = end(q);
+        const value = cap(v || quote);
+        const reason = excluded
+          ? "Check the negative wording before confirming."
+          : maybe.test(part)
+            ? "The client mentions an option or tentative plan."
+            : why;
+        const prev = items[k];
+        if (prev.source) {
+          if (prev.value.toLowerCase() === value.toLowerCase() && !reason)
+            return;
+          if (
+            k === "flow" &&
+            excluded &&
+            prev.status === "Confirmed" &&
+            /whats\s?app/i.test(prev.value) &&
+            /no online payments/i.test(part)
+          )
+            return;
+          items[k] = {
+            status: "Unclear",
+            source: [...new Set([prev.source, line])].join("\n"),
+            quote: prev.quote,
+            value: prev.value + " / " + value,
+            reason: "Multiple mentions. Check for conflicting instructions.",
+          };
+          return;
+        }
+        items[k] = {
+          status: reason ? "Unclear" : "Confirmed",
+          value,
+          quote,
+          source: line,
+          reason,
+        };
+      };
+      const t = part.match(types)?.[0];
+      if (t)
+        add(
+          "project",
+          t,
+          t.replace(
+            /^(?:website|site) for (?:my |our |an? |the )?(.+)$/i,
+            "$1 website",
+          ),
+        );
+      const feature = part.match(features)?.[0];
+      if (feature && !excluded) add("feature", feature);
+      const prices =
+        part.match(price) ?? part.match(/(?<=budget (?:is |of )?)\d[\d,]*/gi);
+      for (const p of prices ?? [])
+        add(
+          "budget",
+          p,
+          undefined,
+          !/budget|spend|cost|quote|pay|afford|price range/i.test(part) &&
+            /each|per |product|item|shirt/i.test(part)
+            ? "Check whether this amount is the project budget."
+            : "",
+        );
+      for (const d of part.match(date) ?? []) {
+        if (
+          /^may$/i.test(d) &&
+          !/\b(?:by|in|launch|deadline)\s+may/i.test(part)
+        )
+          continue;
+        add(
+          "date",
+          d,
+          undefined,
+          !/\d/.test(d)
+            ? "Ask for a specific launch date."
+            : !/(launch|deadline|live|by |ready|deliver|finish|due|complete|publish|within|before|release)/i.test(
+                  part,
+                ) && part.length > d.length + 4
+              ? "Check whether this is the launch date."
+              : "",
+        );
+      }
+      const ref = part.match(/(?:https?:\/\/|www\.)[^\s]+/i)?.[0];
+      if (ref && /look|like|style|design|reference|inspir|similar/i.test(part))
+        add("style", ref);
+      else {
+        const look = part.match(design)?.[0];
+        add("style", look, undefined, "Ask for a visual reference.");
+      }
+      const m = part.match(method)?.[0];
+      if (m && (!excluded || items.flow.source))
+        add(
+          "flow",
+          m,
+          undefined,
+          /whats\s?app/i.test(m) &&
+            !/order|only|book|message|via|use |contact/i.test(part) &&
+            part.length > 12
+            ? "Check how WhatsApp should be used."
+            : "",
+        );
+      const n = part.match(qty)?.[0];
+      if (!excluded)
+        add(
+          "size",
+          n,
+          undefined,
+          n && /around|about|over|roughly|[-–]\s*\d/i.test(n)
+            ? "Confirm the exact amount."
+            : "",
+        );
+      if (assets.test(part))
+        add(
+          "content",
+          end(part.trim()),
+          undefined,
+          !supplier.test(part) || /^(?:can|could|will|who)\b/i.test(part)
+            ? "Confirm who supplies the content."
+            : "",
+        );
+      if (
+        /(?:include|select|choose).*(?:shirt|product|item).*(?:size|quantity)/i.test(
+          part,
+        ) &&
+        /whats\s?app/i.test(items.flow.value) &&
+        !excluded &&
+        !maybe.test(part)
+      ) {
+        items.flow.value += " · " + end(part);
+        items.flow.source += "\n" + line;
+      }
+    }
+  }
+  return { items, exclusions: [...new Set(exclusions)] };
+}
+export function info(items: Findings) {
+  const topic = [items.project.value, items.feature.value].join(" ");
+  const store =
+    /store|shop\b|cloth|order|commerce|cart|product|sell|checkout/i.test(topic);
+  const booking = /book|reserv|appoint/i.test(topic);
+  const labels = {
+    project: "Project type",
+    feature: "Main feature",
+    budget: "Budget",
+    date: "Launch date",
+    style: "Visual style",
+    flow: store ? "Order method" : booking ? "Booking method" : "User journey",
+    size: store ? "Product count" : "Project size",
+    content: "Content supply",
+  };
+  const questions = {
+    project: "What are we building, and who will use it?",
+    feature: "What is the main thing visitors should be able to do?",
+    flow: store
+      ? "Should shoppers send a WhatsApp order, pay on the site, or order another way?"
+      : booking
+        ? "Should visitors request a time or reserve an available slot instantly?"
+        : "What steps should visitors follow, and what should happen at the end?",
+    budget: "What budget range should we plan around?",
+    date:
+      "Which date do you need the " +
+      (store ? "store" : "project") +
+      " to go live?",
+    size: store
+      ? "How many products will you launch with?"
+      : "How many pages, sections or items do you need at launch?",
+    content: store
+      ? "Who will provide the product photos and descriptions?"
+      : "Who will provide the text, images and other content?",
+    style: "Which website best captures the look you want?",
+  };
+  if (items.date.reason.startsWith("Multiple"))
+    questions.date =
+      "I saw multiple dates (" +
+      items.date.value +
+      "). Which is the final launch date?";
+  if (items.flow.reason.startsWith("Multiple"))
+    questions.flow =
+      "Which of these options should we include at launch: " +
+      items.flow.value +
+      "?";
+  const pair = store
+    ? [
+        [
+          "WhatsApp orders",
+          "A shopper selects an item and opens a prefilled WhatsApp message. Staff confirm orders in chat.",
+        ],
+        [
+          "Website checkout",
+          "A shopper adds items to a cart and pays on the site. The store handles payment errors and sends a receipt.",
+        ],
+      ]
+    : booking
+      ? [
+          [
+            "Request a booking",
+            "A visitor submits a preferred date. Staff check availability and respond manually.",
+          ],
+          [
+            "Instant reservation",
+            "A visitor picks an open slot. A live calendar blocks the time and sends confirmation.",
+          ],
+        ]
+      : null;
+  return { labels, questions, store, pair, booking };
+}
+export const order: Key[] = [
+  "project",
+  "feature",
+  "flow",
+  "budget",
+  "date",
+  "size",
+  "content",
+  "style",
+];
+export function brief({ items, exclusions }: Analysis) {
+  const { labels, store } = info(items);
+  const yes = (k: Key) =>
+    items[k].status === "Confirmed" ? items[k].value : "";
+  const open = order.filter((k) => !yes(k));
+  const summary = keys
+    .filter(yes)
+    .map((k) => labels[k] + ": " + yes(k))
+    .join("\n");
+  const body =
+    (summary || "No confirmed decisions yet.") +
+    (exclusions.length
+      ? "\n\nExcluded by client\n" + exclusions.map((e) => "• " + e).join("\n")
+      : "");
+  const tasks: string[] = [];
+  if (yes("project")) tasks.push("Build the " + yes("project") + ".");
+  if (yes("feature") && yes("feature") !== yes("project"))
+    tasks.push("Implement " + yes("feature") + ".");
+  if (yes("size"))
+    tasks.push((store ? "List " : "Include ") + yes("size") + ".");
+  if (yes("content"))
+    tasks.push(
+      "Check content against the agreed plan: " + yes("content") + ".",
+    );
+  if (yes("flow")) {
+    if (/whats\s?app/i.test(yes("flow")) && /shirt and size/i.test(yes("flow")))
+      tasks.push(
+        "Let shoppers choose a shirt and size.",
+        "Verify that WhatsApp opens with the selected shirt and size in the message.",
+      );
+    else tasks.push("Test the full flow: " + yes("flow") + ".");
+  }
+  if (yes("style"))
+    tasks.push("Review the design against " + yes("style") + ".");
+  return { body, tasks, open };
+}

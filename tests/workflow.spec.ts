@@ -1,0 +1,90 @@
+import { test, expect } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  await page.goto("./");
+  await page.waitForLoadState("networkidle");
+});
+test("Review evidence, compare builds, draft questions and approve the sample reply", async ({
+  page,
+}) => {
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await expect(page.getByLabel("3 of 8 decisions confirmed")).toBeVisible();
+  await expect(page.locator("body")).toHaveJSProperty(
+    "scrollWidth",
+    page.viewportSize()!.width,
+  );
+  await btn("modern").click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "I need a modern website",
+  );
+  await page.keyboard.press("Escape");
+  await page.getByText("Two-build test").click();
+  await expect(page.getByRole("dialog")).toContainText("Website checkout");
+  await btn("Close dialog").click();
+  await btn("Client questions").click();
+  await expect(page.locator(".question").first()).toContainText("Order method");
+  await page
+    .getByLabel("Launch date question", { exact: true })
+    .fill("Which day?");
+  await btn("Copy all").click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain("Which day?");
+  await btn("Add client reply").first().click();
+  await btn("Use sample reply").click();
+  await btn("Review changes").click();
+  const boxes = page.getByRole("checkbox");
+  await expect(boxes).toHaveCount(4);
+  for (const box of await boxes.all()) await box.check();
+  await btn("Apply changes (4)").click();
+  await expect(page.getByLabel("6 of 8 decisions confirmed")).toBeVisible();
+  await btn("Brief").click();
+  await expect(page.getByLabel("Project brief", { exact: true })).toHaveValue(
+    /No online payments/,
+  );
+  await expect(page.getByLabel("Deliverables checklist")).not.toHaveValue(
+    /payments/i,
+  );
+  await expect(page.getByLabel("Deliverables checklist")).toHaveValue(
+    /selected shirt and size/,
+  );
+  const saving = page.waitForEvent("download");
+  await btn("Download brief").click();
+  expect((await saving).suggestedFilename()).toContain("Clothing");
+  await page.reload();
+  await expect(page.getByLabel("6 of 8 decisions confirmed")).toBeVisible();
+  await btn("Clear project").click();
+  await btn("Clear and restore sample").click();
+  await expect(page.getByLabel("3 of 8 decisions confirmed")).toBeVisible();
+});
+test("A new project supports manual corrections and selective approval", async ({
+  page,
+}) => {
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("New request").click();
+  await page
+    .getByLabel("Client message")
+    .fill("Need a website for our bakery. Launch March 5. Launch March 10.");
+  await btn("Review request").click();
+  await page.getByText("Launch date", { exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("Multiple mentions");
+  await page.getByLabel("Decision status").selectOption("Confirmed");
+  await page.getByLabel("Decision wording").fill("March 10");
+  await btn("Save decision").click();
+  await btn("Add client reply").click();
+  await page
+    .getByLabel("Client reply", { exact: true })
+    .fill("Budget ₹5000. 25 products.");
+  await btn("Review changes").click();
+  await page.getByRole("checkbox", { name: /Budget/ }).check();
+  await btn("Apply changes (1)").click();
+  await btn("Brief").click();
+  await expect(page.getByLabel("Project brief", { exact: true })).toHaveValue(
+    /₹5000/,
+  );
+  await expect(
+    page.getByLabel("Project brief", { exact: true }),
+  ).not.toHaveValue(/25 products/);
+  await expect(page.getByLabel("Project brief", { exact: true })).toHaveValue(
+    /March 10/,
+  );
+});
