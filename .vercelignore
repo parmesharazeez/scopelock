@@ -1,0 +1,11 @@
+.git
+node_modules
+tmp
+out
+output
+.next
+.netlify
+.env*
+test-results
+playwright-report
+*.tsbuildinfo
