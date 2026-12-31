@@ -126,7 +126,12 @@ export function analyze(text: string): Analysis {
           ),
         );
       const feature = part.match(features)?.[0];
-      if (feature && !excluded) add("feature", feature);
+      if (
+        feature &&
+        (!excluded ||
+          items.feature.value.toLowerCase() === feature.toLowerCase())
+      )
+        add("feature", feature);
       const prices =
         part.match(price) ?? part.match(/(?<=budget (?:is |of )?)\d[\d,]*/gi);
       for (const p of prices ?? [])
@@ -191,13 +196,16 @@ export function analyze(text: string): Analysis {
         add(
           "content",
           end(part.trim()),
-          undefined,
+          end(part.trim()).replace(
+            /^(?:i|we)(?:[’']ll| will| can) (?:send|supply|provide|share) /i,
+            "Client supplies ",
+          ),
           !supplier.test(part) || /^(?:can|could|will|who)\b/i.test(part)
             ? "Confirm who supplies the content."
             : "",
         );
       if (
-        /(?:include|select|choose).*(?:shirt|product|item).*(?:size|quantity)/i.test(
+        /(?:include|select|choose).*(?:size|quantity|colou?r|variant|sku|product|item|name|address)/i.test(
           part,
         ) &&
         /whats\s?app/i.test(items.flow.value) &&
@@ -307,22 +315,47 @@ export function brief({ items, exclusions }: Analysis) {
       ? "\n\nExcluded by client\n" + exclusions.map((e) => "• " + e).join("\n")
       : "");
   const tasks: string[] = [];
-  if (yes("project")) tasks.push("Build the " + yes("project") + ".");
-  if (yes("feature") && yes("feature") !== yes("project"))
-    tasks.push("Implement " + yes("feature") + ".");
+  const lowerFirst = (s: string) =>
+    s.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
+  if (yes("project"))
+    tasks.push("Build the " + lowerFirst(yes("project")) + ".");
+  if (yes("feature") && yes("feature") !== yes("project") && !yes("flow"))
+    tasks.push("Implement " + lowerFirst(yes("feature")) + ".");
+  const clientAssets = yes("content").match(
+    /^Client supplies (.+?)(?: for (?:all )?[\d,]+ .*)?$/i,
+  )?.[1];
   if (yes("size"))
-    tasks.push((store ? "List " : "Include ") + yes("size") + ".");
-  if (yes("content"))
     tasks.push(
-      "Check content against the agreed plan: " + yes("content") + ".",
+      (store ? "List " : "Include ") +
+        yes("size") +
+        (clientAssets ? " with the client’s " + clientAssets : "") +
+        ".",
+    );
+  if (yes("content") && !(yes("size") && clientAssets))
+    tasks.push(
+      clientAssets
+        ? "Collect " + clientAssets + " from the client."
+        : "Verify the content plan — " + yes("content") + ".",
     );
   if (yes("flow")) {
-    if (/whats\s?app/i.test(yes("flow")) && /shirt and size/i.test(yes("flow")))
+    const fields = yes("flow").match(
+      /(?:include|select|choose) (?:the )?(.+?) in the message/i,
+    )?.[1];
+    if (/whats\s?app/i.test(yes("flow")) && fields)
       tasks.push(
-        "Let shoppers choose a shirt and size.",
-        "Verify that WhatsApp opens with the selected shirt and size in the message.",
+        "Let shoppers choose the " + fields + ".",
+        "Verify that WhatsApp opens with the selected " +
+          fields +
+          " in the message.",
       );
-    else tasks.push("Test the full flow: " + yes("flow") + ".");
+    else
+      tasks.push(
+        "Test " +
+          (yes("feature") ? lowerFirst(yes("feature")) : "the full flow") +
+          " with " +
+          yes("flow") +
+          ".",
+      );
   }
   if (yes("style"))
     tasks.push("Review the design against " + yes("style") + ".");

@@ -2,6 +2,8 @@
 
 Codeflux · CodeAtScale Hackathon · Round 2
 
+[Open the live demo](https://parmesharazeez.github.io/scopelock/)
+
 ScopeLock helps a freelancer check a website request before quoting. It keeps the client's wording next to eight editable decisions, then turns approved details into a brief and checklist. No signup, account, database or API key is required.
 
 ## Try the demo

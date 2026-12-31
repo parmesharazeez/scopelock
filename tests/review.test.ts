@@ -117,3 +117,8 @@ test("A valid quote taken out of context requires human review", () => {
   assert.equal(result.items.feature.status, "Unclear");
   assert.equal(brief(result).tasks.length, 0);
 });
+test("Blocking a feature after mentioning it prevents a commitment", () => {
+  const review = analyze("I need a blog. No blog.");
+  assert.equal(review.items.feature.status, "Unclear");
+  assert.doesNotMatch(brief(review).tasks.join(" "), /blog/i);
+});
