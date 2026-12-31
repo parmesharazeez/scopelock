@@ -1,4 +1,4 @@
-:HL["/scopelock/_next/static/chunks/24yz0p58_dxpc.css","style"]
+:HL["/scopelock/_next/static/chunks/3k2siu_mp375c.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"4zrqEK04S6DsoP0HkmsNS","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"MCSekHEBFeWDtZU4EmF4p","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
