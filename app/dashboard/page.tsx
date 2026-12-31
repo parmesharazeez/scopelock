@@ -157,6 +157,7 @@ function artwork(file: string) {
 const sampleIcons = [ShoppingBag, CalendarCheck2, Camera, CakeSlice];
 const initial = make(sample, undefined, true);
 const storage = "scopelock:tab:v1";
+const reviewModeKey = "scopelock:request-gemini";
 const stateIcon = {
   Confirmed: CheckCircle2,
   Unclear: CircleAlert,
@@ -314,8 +315,24 @@ export default function Page() {
   const [approved, approve] = useState<string[]>([]);
   const [notice, notify] = useState("");
   const [ready, loaded] = useState(false);
-  const [available, enable] = useState(false);
-  const [useAI, opt] = useState(false);
+  const [available, enable] = useState<boolean | null>(
+    process.env.NEXT_PUBLIC_STATIC ? false : null,
+  );
+  const [requestAI, setRequestAI] = useState(true);
+  const [replyAI, setReplyAI] = useState(false);
+  const useAI = available === true && (modal === "reply" ? replyAI : requestAI);
+  function selectReviewMode(enabled: boolean) {
+    if (modal === "reply") {
+      setReplyAI(enabled);
+      return;
+    }
+    setRequestAI(enabled);
+    try {
+      sessionStorage.setItem(reviewModeKey, String(enabled));
+    } catch {
+      // The current page still remembers the choice without storage.
+    }
+  }
   const [replyEngine, replyReviewed] = useState("");
   const [busy, wait] = useState(false);
   const [manual, manualReply] = useState<Key>("flow");
@@ -323,6 +340,7 @@ export default function Page() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     try {
+      setRequestAI(sessionStorage.getItem(reviewModeKey) !== "false");
       const saved = sessionStorage.getItem(storage);
       if (saved) {
         const project: Project = JSON.parse(saved);
@@ -336,11 +354,27 @@ export default function Page() {
       window.history.replaceState(window.history.state, "", here.toString());
     }
     loaded(true);
-    if (!process.env.NEXT_PUBLIC_STATIC)
-      fetch("/api/analyze")
-        .then((r) => r.json())
-        .then((r) => enable(r.available === true))
-        .catch(() => {});
+    if (process.env.NEXT_PUBLIC_STATIC) return;
+    const controller = new AbortController();
+    let active = true;
+    const timeout = setTimeout(() => controller.abort(), 4000);
+    fetch("/api/analyze", { signal: controller.signal, cache: "no-store" })
+      .then(
+        async (response) =>
+          response.ok && (await response.json()).available === true,
+      )
+      .then((value) => {
+        if (active) enable(value);
+      })
+      .catch(() => {
+        if (active) enable(false);
+      })
+      .finally(() => clearTimeout(timeout));
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+      controller.abort();
+    };
   }, []);
   useEffect(() => {
     if (ready)
@@ -446,7 +480,7 @@ export default function Page() {
     type(s);
     pasteFailed(false);
     show(m);
-    opt(false);
+    setReplyAI(false);
     approve([]);
     write("");
     manualReply(open[0] ?? "flow");
@@ -468,10 +502,11 @@ export default function Page() {
     show(null);
   }
   async function review() {
+    if (busy || available === null || !text.trim()) return;
     wait(true);
     let result = analyze(text.trim());
     let engine: Project["ai"];
-    if (useAI || modal === "ai")
+    if (available && (useAI || modal === "ai"))
       try {
         const res = await fetch("/api/analyze", {
           method: "POST",
@@ -480,11 +515,21 @@ export default function Page() {
           signal: AbortSignal.timeout(22000),
         });
         if (!res.ok) throw Error();
-        result = await res.json();
+        const response: Analysis = await res.json();
+        if (
+          !Array.isArray(response?.exclusions) ||
+          !keys.every(
+            (k) =>
+              states.includes(response.items?.[k]?.status) &&
+              typeof response.items[k].reason === "string",
+          )
+        )
+          throw Error();
+        result = response;
         engine = "checked";
       } catch {
         engine = "fallback";
-        flash("Gemini unavailable. Local review is still available.");
+        flash("Gemini was unavailable. Showing the local review.");
       }
     wait(false);
     if (modal === "ai") {
@@ -955,19 +1000,22 @@ export default function Page() {
                         <ScanSearch />
                         Scope review
                       </h2>
-                      {available && (
-                        <button
-                          className="geminiBtn"
-                          aria-label="Check with Gemini"
-                          onClick={() => start("ai", p.request)}
-                        >
-                          <Sparkles />
-                          {p.ai === "checked"
-                            ? "Gemini checked"
-                            : p.ai === "fallback"
+                      {p.ai === "checked" ? (
+                        <span className="geminiBtn checked" role="status">
+                          <Sparkles /> Gemini checked
+                        </span>
+                      ) : (
+                        available && (
+                          <button
+                            className="geminiBtn"
+                            onClick={() => start("ai", p.request)}
+                          >
+                            <Sparkles />
+                            {p.ai === "fallback"
                               ? "Retry Gemini"
                               : "Check with Gemini"}
-                        </button>
+                          </button>
+                        )
                       )}
                     </div>
                     {!!conflicts.length && (
@@ -1444,9 +1492,10 @@ export default function Page() {
           </p>
           {available && (
             <p>
-              Try the Bakery sample and choose <b>Check with Gemini</b>. You can
-              inspect the exact message before sharing it with Google. Check any
-              suggestions against the highlighted source.
+              Try the Bakery sample and select <b>Review request</b>. Gemini
+              checks new and edited requests by default. Switch it off before
+              reviewing to keep the text in your browser. Replies have their own
+              switch, off by default.
             </p>
           )}
           <h3>2. Resolve open decisions</h3>
@@ -1536,7 +1585,7 @@ export default function Page() {
           <p>
             {modal === "reply"
               ? "Paste the reply, then choose which changes to accept."
-              : "Turn a client message into a brief you can check before quoting."}{" "}
+              : "Paste a client message to check its scope."}{" "}
             Remove private details first.
           </p>
           <fieldset disabled={busy}>
@@ -1605,26 +1654,47 @@ export default function Page() {
                   edits.
                 </p>
               )}
-            {available && (
+            {available ? (
               <label className="check aiMode">
                 <Sparkles />
+                <span>
+                  <strong>
+                    {modal === "reply"
+                      ? "Check this reply with Gemini"
+                      : "Review with Gemini"}
+                  </strong>
+                  <small id="reviewPrivacy">
+                    {useAI
+                      ? modal === "reply"
+                        ? "When you click Review changes, only this reply goes to Google."
+                        : "On review, this message goes to Google. Turn off to keep requests local in this tab."
+                      : "The text stays in this browser."}
+                  </small>
+                </span>
                 <input
+                  aria-label={
+                    modal === "reply"
+                      ? "Check this reply with Gemini"
+                      : "Review with Gemini"
+                  }
+                  aria-describedby="reviewPrivacy"
                   type="checkbox"
                   checked={useAI}
-                  onChange={(e) => opt(e.target.checked)}
+                  onChange={(e) => selectReviewMode(e.target.checked)}
                 />
-                Send the text above to Gemini for additional suggestions
               </label>
+            ) : (
+              <p className="privacy" id="reviewPrivacy" role="status">
+                <ShieldCheck />
+                {available === null
+                  ? "Checking Gemini availability…"
+                  : "Local review runs in this browser."}
+              </p>
             )}
-            <p className="privacy">
-              <ShieldCheck />
-              {useAI
-                ? "Only the text above will be sent, split into numbered sentences."
-                : "Local review runs in this browser."}
-            </p>
             <button
               className="primary full"
-              disabled={!text.trim() || busy}
+              aria-describedby="reviewPrivacy"
+              disabled={!text.trim() || busy || available === null}
               onClick={review}
             >
               {busy

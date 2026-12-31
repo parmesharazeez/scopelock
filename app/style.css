@@ -1193,7 +1193,11 @@ nav [aria-current] .navCount {
   padding: 6px 10px;
   gap: 7px;
 }
-.geminiBtn:hover {
+.geminiBtn.checked {
+  display: inline-flex;
+  align-items: center;
+}
+button.geminiBtn:hover {
   background: #ffe8db;
 }
 .geminiBtn svg {
@@ -1412,6 +1416,16 @@ dialog:has(.quickExamples) {
   width: 19px;
   height: 19px;
   color: #ed510e;
+}
+.aiMode small {
+  display: block;
+  font-size: 12px;
+  color: #56534e;
+  font-weight: 450;
+  margin-top: 3px;
+}
+.aiMode + button.full {
+  margin-top: 0;
 }
 .aiMode input {
   margin-left: auto;
@@ -1822,6 +1836,9 @@ progress::-webkit-progress-value {
   .dialogBody select,
   .qPanel textarea {
     font-size: 16px;
+  }
+  .dialogBody .inputArea .field textarea {
+    max-height: min(21dvh, 150px);
   }
   .dialogBody .field textarea {
     max-height: 27dvh;

@@ -1,6 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
+  // Keep unrelated journeys deterministic and avoid using live provider quota.
+  await page.route("**/api/analyze", (route) =>
+    route.fulfill({ json: { available: false } }),
+  );
   await page.goto("./dashboard");
   await page.waitForLoadState("networkidle");
 });

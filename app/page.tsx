@@ -51,7 +51,9 @@ const faqs = [
   ],
   [
     "Where does my client’s message go?",
-    "The default review runs in your browser. Your project stays in this tab and survives a refresh. If you choose a Gemini check, you can review the text before it goes through our server to Google. Remove sensitive information first.",
+    process.env.NEXT_PUBLIC_STATIC
+      ? "Your project stays in this tab and survives a refresh. This version reviews messages in your browser."
+      : "Your project stays in this tab and survives a refresh. When available, Gemini is on by default. Clicking Review request sends the message through our server to Google. Remove private details first. Turn off Review with Gemini to keep messages in your browser. Replies use local review unless you switch Gemini on for that reply.",
   ],
   [
     "Can I send the brief to my client?",
@@ -61,7 +63,7 @@ const faqs = [
     "What happens if ScopeLock misses something?",
     process.env.NEXT_PUBLIC_STATIC
       ? "Select any decision to correct the wording or status and add a detail the local review missed."
-      : "Select any decision to edit its wording or status. You can also ask Gemini to look for missing details. Its suggestions stay unconfirmed until you review the evidence.",
+      : "Select any decision to edit its wording or status. Gemini checks for missing details when enabled. Its suggestions stay unconfirmed until you review the evidence.",
   ],
 ];
 const prefix = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -115,8 +117,10 @@ export default function Home() {
                 </a>
               </div>
               <div className={s.note}>
-                <ShieldCheck /> No sign-up needed <span /> Local review by
-                default
+                <ShieldCheck /> No sign-up needed <span />{" "}
+                {process.env.NEXT_PUBLIC_STATIC
+                  ? "Local review"
+                  : "Local review available"}
               </div>
             </div>
             <div className={s.artwork} aria-hidden="true">
