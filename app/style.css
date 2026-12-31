@@ -1104,8 +1104,24 @@ blockquote,
   width: max-content;
   max-width: 90vw;
 }
-.print {
+.previewing .projectBanner,
+.previewing .workspace,
+main:not(.previewing) .clientView {
   display: none;
+}
+.previewing .clientView {
+  display: grid;
+  grid-template-columns: minmax(265px, 0.43fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 60px);
+  align-items: start;
+  padding-top: 26px;
+}
+@media (max-width: 760px) {
+  .previewing .clientView {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 12px;
+    gap: 18px;
+  }
 }
 
 .navCount {
@@ -1963,46 +1979,23 @@ progress::-webkit-progress-value {
   }
 }
 @media print {
-  main,
   header,
   footer,
-  .toast {
-    display: none;
-  }
-  .print {
-    display: block;
-  }
-  .print {
-    padding: 22px;
-    line-height: 1.6;
-    font-size: 15px;
-    overflow-wrap: anywhere;
-  }
-  .print h2 {
-    font-size: 19px;
-    border-bottom: 1px solid #aaa;
-    padding-bottom: 8px;
-    margin: 29px 0 15px;
-    break-after: avoid;
-  }
-  .print .print-brand {
-    color: #c74409;
-    font-weight: 800;
-    font-size: 18px;
-    margin-bottom: 12px;
-  }
-  .printTask {
-    margin-bottom: 9px;
-    break-inside: avoid;
-  }
-  .print pre {
-    white-space: pre-wrap;
-    font:
-      16px/1.6 "Inter Variable",
-      sans-serif;
-    overflow-wrap: anywhere;
+  .projectBanner,
+  .workspace,
+  .toast,
+  dialog {
+    display: none !important;
   }
   body {
     background: white;
+  }
+  main,
+  main .clientView {
+    display: block !important;
+    padding: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
   }
 }

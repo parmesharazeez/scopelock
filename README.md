@@ -16,7 +16,7 @@ Start on the [homepage](https://scopelock-codeflux.vercel.app/). Use the interac
 2. Open **Two-build test**. Compare chat orders with website checkout. Neither option enters the checklist.
 3. Choose **Client questions**. Edit or copy the questions. The order method comes before the visual reference.
 4. Choose **Add client reply**, **Use sample reply**, then **Review changes**. Inspect and tick each of the four changes, including the payment exclusion. Apply them.
-5. Open **Brief**. Six decisions should now be confirmed. Look for the shirt and size in the WhatsApp check, online payments in the exclusions, and the launch date and visual reference still open. Copy, download or print the brief.
+5. Open **Brief**. Six decisions should now be confirmed. Look for the shirt and size in the WhatsApp check, online payments in the exclusions, and the launch date and visual reference still open. Select **Client preview**. Read the open questions and toggle the deliverables checklist. Copy the document, download the text or use **Print / PDF** to save a copy.
 6. Choose **New request** and try “We need a booking site. Launch March 5. Launch March 10.” Check the conflicting launch date and edit it.
 
 ## Try Gemini on Vercel
@@ -65,7 +65,7 @@ Copy .env.example to .env.local and set GEMINI_API_KEY on the server to offer an
 
 English pattern matching can miss unusual phrasing, misunderstand negation or mistake a product price for a budget. Each field holds one decision, so check complex or multi-feature requests manually. Launch-date detection does not resolve regional or relative dates. Source matches show evidence, not proof of meaning. Drafts do not sync across devices. Use download before closing a tab.
 
-The automated tests include 20 labeled example messages, targeted checks for exclusions, conflicting dates and invalid model evidence, and six browser scenarios at desktop and phone sizes. These are regression checks. The proposed freelancer study and an independent accuracy benchmark have not been run.
+The automated tests include 20 labeled example messages, targeted checks for exclusions, conflicting dates and invalid model evidence, and nine browser scenarios at desktop and phone sizes. These are regression checks. The proposed freelancer study and an independent accuracy benchmark have not been run.
 
 ## Credits
 

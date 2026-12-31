@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   await page.goto("./dashboard");
@@ -67,7 +68,7 @@ test("A new project supports manual corrections and selective approval", async (
     .getByLabel("Client message")
     .fill("Need a website for our bakery. Launch March 5. Launch March 10.");
   await btn("Review request").click();
-  await page.getByText("Launch date", { exact: true }).click();
+  await page.getByRole("button", { name: /^Launch date / }).click();
   await expect(page.getByRole("dialog")).toContainText("Multiple mentions");
   await page.getByLabel("Decision status").selectOption("Confirmed");
   await page.getByLabel("Decision wording").fill("March 10");
@@ -102,7 +103,7 @@ test("Switch samples, browse evidence, sort, and edit the brief", async ({
   await btn("Switch sample project").click();
   await page.getByText("Dental clinic", { exact: true }).click();
   await btn("Review request").click();
-  await page.getByText("Launch date", { exact: true }).click();
+  await page.getByRole("button", { name: /^Launch date / }).click();
   await expect(page.getByRole("dialog")).toContainText("Multiple mentions");
   await btn("Next decision").click();
   await expect(page.getByRole("dialog")).toContainText("Visual style");
@@ -168,4 +169,74 @@ test("Project header handles long names and jumps to decisions", async ({
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".projectBanner")).toBeHidden();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+});
+
+test("Client exports respect edited questions and checklist visibility", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const message = "Which Friday should we launch?";
+  await button("Questions").click();
+  await page.getByLabel("Launch date question", { exact: true }).fill(message);
+  await button("View brief").click();
+  await page.getByRole("checkbox").first().check();
+  await button("Client preview").click();
+  const preview = page.getByRole("article", { name: "Client brief" });
+  await expect(preview).toContainText(message);
+  await expect(preview).not.toContainText("Can we launch ASAP?");
+  await expect(preview.getByRole("img", { name: "Complete" })).toHaveCount(1);
+  await expect(page.locator("body")).toHaveJSProperty(
+    "scrollWidth",
+    page.viewportSize()!.width,
+  );
+  await button("Copy for client").click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain("[x] Build the clothing brand website.");
+  await page.getByLabel("Include deliverables checklist").uncheck();
+  await expect(preview).not.toContainText("Deliverables checklist");
+  const downloading = page.waitForEvent("download");
+  await button("Download text").click();
+  const text = await readFile(await (await downloading).path(), "utf8");
+  expect(text).toContain(message);
+  expect(text).not.toContain("Deliverables checklist");
+  expect(text).not.toContain("Can we launch ASAP?");
+  await button("Copy for client").click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe(text);
+  await page.emulateMedia({ media: "print" });
+  await expect(preview).toBeVisible();
+  await expect(preview).toContainText(message);
+  await expect(button("Back to brief")).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
+  await button("Back to brief").click();
+  await expect(page.getByText("1 of 2 done")).toBeVisible();
+  await page.reload();
+  await button("Brief").click();
+  await button("Client preview").click();
+  await expect(
+    page.getByLabel("Include deliverables checklist"),
+  ).not.toBeChecked();
+});
+
+test("Preview uses manual wording without repeating the generated scope", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Brief").click();
+  await button("Edit brief").click();
+  await page
+    .getByLabel("Project brief", { exact: true })
+    .fill("Please confirm the first release.");
+  await button("Client preview").click();
+  const preview = page.getByRole("article", { name: "Client brief" });
+  await expect(preview).toContainText("Please confirm the first release.");
+  await expect(preview).not.toContainText("Around ₹20,000");
+  await button("Back to brief").click();
+  await expect(page.getByLabel("Project brief", { exact: true })).toHaveValue(
+    "Please confirm the first release.",
+  );
 });

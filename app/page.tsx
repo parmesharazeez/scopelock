@@ -55,7 +55,7 @@ const faqs = [
   ],
   [
     "Can I send the brief to my client?",
-    "Yes. Copy the brief or questions into your own chat or email, download a text file, or print the brief to PDF. ScopeLock never sends anything directly to a client.",
+    "Open Brief and choose Client preview. Check the scope and remaining questions, choose whether to include the checklist, then copy the text, download it or print to PDF. You decide when and where to send it.",
   ],
   [
     "What happens if ScopeLock misses something?",

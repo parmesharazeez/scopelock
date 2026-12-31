@@ -1,0 +1,255 @@
+.controls {
+  position: sticky;
+  top: 24px;
+}
+.controls > button {
+  margin-left: -6px;
+}
+.controls h2 {
+  margin-top: 22px;
+  font-size: clamp(26px, 2.55vw, 36px);
+  letter-spacing: -0.055em;
+}
+.controls p {
+  font-size: 15px;
+  max-width: 38ch;
+}
+.controls small {
+  display: block;
+  margin-top: 17px;
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 17px 0;
+  border-block: 1px solid #dfded8;
+  cursor: pointer;
+  font-weight: 550;
+}
+.actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+}
+.paper {
+  background: white;
+  border-radius: 10px;
+  box-shadow:
+    0 3px 16px #3421080a,
+    0 0 0 1px #e8e5db;
+  padding: clamp(26px, 4vw, 62px);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  min-width: 0;
+}
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 2px solid var(--orange);
+  padding-bottom: 18px;
+}
+.masthead > span:last-child {
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 800 21px/1 var(--heading);
+  letter-spacing: -0.065em;
+}
+.brand img {
+  margin: -3px 0 0 -3px;
+}
+.paper h1 {
+  margin: 27px 0 8px;
+  font:
+    740 clamp(32px, 3.15vw, 46px)/1.06 "Inter Variable",
+    sans-serif;
+  letter-spacing: -0.06em;
+}
+.subtitle {
+  font-size: 14px;
+  color: var(--muted);
+}
+.paper h2 {
+  font-size: 20px;
+  margin: 28px 0 12px;
+}
+.paper h2:before {
+  content: "";
+  width: 15px;
+  border-top: 3px solid var(--orange);
+}
+.rows,
+.rows dd,
+.paper ul {
+  margin: 0;
+  padding: 0;
+}
+.rows > div {
+  display: grid;
+  grid-template-columns: 24% minmax(0, 1fr);
+  gap: 14px;
+  border-top: 1px solid var(--line);
+  padding: 9px 0;
+}
+.rows dt {
+  color: var(--muted);
+  font-weight: 500;
+}
+.rows dd,
+.edited,
+.excluded li {
+  white-space: pre-wrap;
+}
+.tasks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 5px 0;
+}
+.box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 0.25em;
+  border: 1.3px solid #72736e;
+  border-radius: 4px;
+}
+.box svg {
+  color: #146143;
+  width: 13px;
+  height: 13px;
+  stroke-width: 3;
+}
+.box:has(svg) {
+  border-color: #168861;
+  background: #eef9f5;
+}
+.paper .excluded {
+  border-left: 3px solid #ff6d2d;
+  background: #fff5ef;
+  list-style: none;
+  padding: 10px 16px;
+}
+.excluded li + li {
+  margin-top: 5px;
+}
+@media screen and (max-width: 760px) {
+  .controls {
+    position: static;
+  }
+  .controls h2 {
+    margin-top: 10px;
+  }
+  .controls p {
+    font-size: 14px;
+    margin: 6px 0 12px;
+    max-width: none;
+  }
+  .controls small {
+    font-size: 12px;
+    margin-top: 10px;
+  }
+  .option {
+    padding: 10px 0;
+  }
+  .actions {
+    grid-template-columns: 1fr 1fr;
+    margin-top: 14px;
+    gap: 8px;
+  }
+  .actions button {
+    font-size: 13px;
+    padding-inline: 6px;
+    gap: 6px;
+  }
+  .actions button:first-child {
+    grid-column: 1/-1;
+  }
+  .paper {
+    padding: 24px 19px;
+    font-size: 14px;
+  }
+  .paper h1 {
+    font-size: 28px;
+    margin-top: 20px;
+  }
+  .paper h2 {
+    font-size: 18px;
+    margin-top: 23px;
+  }
+  .rows > div {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+  .rows dt {
+    font-size: 12px;
+  }
+  .masthead > span:last-child {
+    font-size: 10px;
+  }
+  .brand {
+    font-size: 18px;
+  }
+}
+@media print {
+  @page {
+    margin: 16mm;
+  }
+  .controls {
+    display: none;
+  }
+  .paper {
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    font-size: 10.5pt;
+    line-height: 1.4;
+  }
+  .masthead {
+    padding-bottom: 12pt;
+  }
+  .paper h1 {
+    font-size: 29pt;
+    margin: 16pt 0 5pt;
+  }
+  .paper h2 {
+    font-size: 14pt;
+    margin: 16pt 0 7pt;
+    break-after: avoid;
+  }
+  .heading,
+  .rows > div,
+  .paper li {
+    break-inside: avoid;
+  }
+  .heading {
+    break-after: avoid;
+  }
+  .rows > div {
+    padding: 5pt 0;
+  }
+  .rows > div:only-child {
+    break-inside: auto;
+  }
+  .tasks li {
+    padding: 3pt 0;
+  }
+  .edited {
+    orphans: 3;
+    widows: 3;
+  }
+}

@@ -1,5 +1,11 @@
 "use client";
 import Link from "next/link";
+import {
+  ClientDocument,
+  PreviewControls,
+  clientText,
+  type ClientBrief,
+} from "./client-brief";
 import { getImageProps } from "next/image";
 import { examples } from "../../lib/examples";
 import { useState, useRef, useEffect, ReactNode } from "react";
@@ -71,6 +77,7 @@ type Project = Analysis & {
   questions: Partial<Record<Key, string>>;
   body?: string;
   tasks?: string;
+  includeChecklist?: boolean;
   checked: number[];
   demo: boolean;
   ai?: "checked" | "fallback";
@@ -283,6 +290,7 @@ function Field({
 }
 export default function Page() {
   const [p, set] = useState<Project>(initial);
+  const [preview, setPreview] = useState(false);
   const [tab, go] = useState<Tab>("Review");
   const [openFirst, sortOpen] = useState(false);
   const [showMarks, mark] = useState(true);
@@ -339,6 +347,7 @@ export default function Page() {
   }
   function navigate(t: Tab) {
     go(t);
+    setPreview(false);
     editTasks(false);
     editBody(false);
     filterBy("All");
@@ -390,8 +399,30 @@ export default function Page() {
     .map((s, i) => (p.checked.includes(i) ? "[x] " : "[ ] ") + s)
     .join("\n");
   const undecided = open.map((k) => labels[k]).join(", ") || "None";
-  const output =
-    p.title + "\n\n" + briefBody + "\n\nTo be confirmed\n" + undecided;
+  const includeChecklist = p.includeChecklist ?? true;
+  const doc: ClientBrief = {
+    title: p.title,
+    edited: p.body,
+    confirmed: keys
+      .filter((k) => items[k].status === "Confirmed")
+      .map((k) => ({ label: labels[k], value: items[k].value })),
+    excluded: p.exclusions,
+    questions: open.map((k) => ({ label: labels[k], value: q(k).trim() })),
+    tasks: includeChecklist
+      ? list.map((text, i) => ({ text, done: p.checked.includes(i) }))
+      : [],
+  };
+  function changePreview(showPreview: boolean) {
+    setPreview(showPreview);
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLButtonElement>(
+          showPreview ? ".clientView button" : ".previewButton",
+        )
+        ?.focus({ preventScroll: true }),
+    );
+  }
   const dirty =
     p.body !== undefined || p.tasks !== undefined || !!p.checked.length;
   const reset = { body: undefined, tasks: undefined, checked: [] };
@@ -575,7 +606,7 @@ export default function Page() {
   function download() {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
-      new Blob([output + "\n\nDeliverables checklist\n" + checks], {
+      new Blob([clientText(doc)], {
         type: "text/plain;charset=utf-8",
       }),
     );
@@ -721,7 +752,7 @@ export default function Page() {
           </div>
         </div>
       </header>
-      <main>
+      <main className={preview ? "previewing" : undefined}>
         <div className="projectBanner">
           <div className="shell projectGrid">
             <div className="projectName">
@@ -752,8 +783,11 @@ export default function Page() {
             <div className="pageActions">
               {tab === "Brief" ? (
                 <>
-                  <button className="dark" onClick={download}>
-                    <Download /> Download brief
+                  <button
+                    className="dark previewButton"
+                    onClick={() => changePreview(true)}
+                  >
+                    <Eye /> Client preview
                   </button>
                   <button className="ghost" onClick={() => window.print()}>
                     <Printer /> Print / PDF
@@ -1117,7 +1151,10 @@ export default function Page() {
                       >
                         {editingBody ? <Check /> : <PenLine />}
                       </button>
-                      <button className="outline" onClick={() => copy(output)}>
+                      <button
+                        className="outline"
+                        onClick={() => copy(clientText({ ...doc, tasks: [] }))}
+                      >
                         <Copy />
                         Copy brief
                       </button>
@@ -1273,11 +1310,31 @@ export default function Page() {
                       <Undo2 />
                       Reset edits
                     </button>
+                    <button
+                      className="outline"
+                      title="Download as text"
+                      onClick={download}
+                    >
+                      <Download /> Download brief
+                    </button>
                   </div>
                 </section>
               </>
             )}
           </div>
+        </div>
+        <div className="shell clientView">
+          {preview && (
+            <PreviewControls
+              back={() => changePreview(false)}
+              copy={() => copy(clientText(doc))}
+              download={download}
+              checklist={includeChecklist}
+              hasTasks={!!list.length}
+              toggle={(includeChecklist) => set({ ...p, includeChecklist })}
+            />
+          )}
+          <ClientDocument doc={doc} />
         </div>
         <footer className="shell">
           <span>
@@ -1290,20 +1347,6 @@ export default function Page() {
           </button>
         </footer>
       </main>
-      <div className="print">
-        <div className="print-brand">ScopeLock</div>
-        <h1>{p.title}</h1>
-        <h2>Project brief</h2>
-        <div className="freeText">{briefBody}</div>
-        <h2>To be confirmed</h2>
-        {undecided}
-        <h2>Deliverables checklist</h2>
-        {list.map((task, i) => (
-          <div key={i} className="printTask">
-            {p.checked.includes(i) ? "☑" : "☐"} {task}
-          </div>
-        ))}
-      </div>
       {notice && (
         <div role="status" className="toast">
           {notice}
