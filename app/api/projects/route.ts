@@ -1,25 +1,10 @@
 import { createHash } from "node:crypto";
 import { get, put, BlobPreconditionFailedError } from "@vercel/blob";
-import { z } from "zod";
+import { syncRequest, limit } from "../../../lib/sync-request";
 import { createLimiter } from "../../../lib/limits";
 
 const allow = createLimiter(90, 600);
 const allowCreate = createLimiter(6, 50);
-const limit = 3_000_000;
-const requestSchema = z.union([
-  z.strictObject({}),
-  z.strictObject({
-    revision: z
-      .string()
-      .max(160)
-      .regex(/^"?[A-Za-z0-9_+/=.:-]+"?$/)
-      .nullable(),
-    data: z
-      .string()
-      .max(limit)
-      .regex(/^[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{24,}$/),
-  }),
-]);
 
 function reply(status: number, json: object = {}) {
   return Response.json(json, {
@@ -41,7 +26,7 @@ export async function POST(request: Request) {
     request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
   if (!allow(address)) return reply(429);
   if (Number(request.headers.get("content-length")) > limit) return reply(413);
-  const body = requestSchema.safeParse(await request.json().catch(() => null));
+  const body = syncRequest.safeParse(await request.json().catch(() => null));
   if (!body.success) return reply(400);
   if (!process.env.BLOB_READ_WRITE_TOKEN) return reply(503);
   // Neither the sync code nor the request credential is stored in the path.

@@ -1,3 +1,4 @@
+import { syncRequest } from "../lib/sync-request";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { analyze, sample } from "../lib/scope";
@@ -79,4 +80,16 @@ test("Sync requires same-origin requests, credentials and a valid encrypted payl
     400,
   );
   assert.equal((await post({ path: "other" })).status, 400);
+});
+
+test("Compressed Vercel reads retain the same conditional write version", () => {
+  const data = "a".repeat(16) + "." + "b".repeat(24);
+  const original = '"44fceb2918057c096213fe755bd30ff1"';
+  for (const revision of [original, "W/" + original]) {
+    assert.deepEqual(syncRequest.parse({ data, revision }), {
+      data,
+      revision: original,
+    });
+  }
+  assert.equal(syncRequest.safeParse({ data, revision: "W/*" }).success, false);
 });
