@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { readSession, sessionCookie } from "../../../lib/google-auth";
 import { createHash } from "node:crypto";
 import { get, put, BlobPreconditionFailedError } from "@vercel/blob";
 import { syncRequest, limit } from "../../../lib/sync-request";
@@ -19,7 +21,20 @@ export async function POST(request: Request) {
   const token = /^Bearer ([\w-]{43})$/.exec(
     request.headers.get("authorization") || "",
   )?.[1];
-  if (!token) return reply(401);
+  const accountId = request.headers.get("x-scopelock-account");
+  let path: string;
+  if (accountId !== null) {
+    if (token || site === "cross-site") return reply(403);
+    const account = await readSession(
+      (await cookies()).get(sessionCookie)?.value,
+    );
+    if (!account || account.id !== accountId) return reply(401);
+    path = "accounts/" + account.id + ".vault";
+  } else {
+    if (!token) return reply(401);
+    path =
+      "projects/" + createHash("sha256").update(token).digest("hex") + ".vault";
+  }
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json")
     return reply(415);
   const address =
@@ -29,13 +44,11 @@ export async function POST(request: Request) {
   const body = syncRequest.safeParse(await request.json().catch(() => null));
   if (!body.success) return reply(400);
   if (!process.env.BLOB_READ_WRITE_TOKEN) return reply(503);
-  // Neither the sync code nor the request credential is stored in the path.
-  const path =
-    "projects/" + createHash("sha256").update(token).digest("hex") + ".vault";
   try {
     if (!("data" in body.data)) {
       const latest = await get(path, { access: "private", useCache: false });
-      if (!latest || latest.statusCode !== 200) return reply(404);
+      if (!latest) return accountId ? reply(200, { empty: true }) : reply(404);
+      if (latest.statusCode !== 200) return reply(503);
       return reply(200, {
         revision: latest.blob.etag,
         data: await new Response(latest.stream).text(),

@@ -53,6 +53,7 @@ export async function openVault(code: string) {
 export async function exchange(
   code: string,
   write?: { records: Entry[]; revision: string | null },
+  account?: string,
 ) {
   const vault = await openVault(code);
   const body = write
@@ -67,13 +68,19 @@ export async function exchange(
     cache: "no-store",
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer " + vault.token,
+      ...(account
+        ? { "X-ScopeLock-Account": account }
+        : { Authorization: "Bearer " + vault.token }),
     },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(16000),
   }).catch(() => {
     throw Error("Can’t reach sync. Check your connection and retry.");
   });
+  if (response.status === 401 && account)
+    throw Error(
+      "Your session has ended. Reload and sign in to this account again. Pending changes remain on this device.",
+    );
   if (response.status === 404)
     throw Error("No library found. Check the sync code and try again.");
   if (response.status === 409) return null;
@@ -81,6 +88,8 @@ export async function exchange(
     throw Error("Too many sync requests. Try again in a minute.");
   if (!response.ok) throw Error("Sync unavailable. Please try again later.");
   const result = await response.json();
+  if (account && !write && result.empty === true)
+    return { records: [] as Entry[], revision: null };
   if (!result.revision || typeof result.revision !== "string")
     throw Error("Couldn’t verify the saved version.");
   if (write) return { records: write.records, revision: result.revision };

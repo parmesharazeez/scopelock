@@ -20,6 +20,7 @@ import {
   MessagesSquare,
   FileText,
   CircleHelp,
+  CircleUserRound,
   FolderOpen,
   PenLine,
   MessageSquareText,
@@ -79,6 +80,7 @@ import {
 } from "../../lib/scope";
 
 import type { Project } from "../../lib/projects";
+import { useAccount, type Account } from "./account";
 import { useProjects } from "./use-projects";
 import { ProjectLibrary, saveLabel } from "./project-library";
 type Tab = "Review" | "Questions" | "Brief";
@@ -291,6 +293,35 @@ function Field({
   );
 }
 export default function Page() {
+  const { state, activate } = useAccount();
+  if (!state)
+    return (
+      <main className="accountLoading" role="status">
+        Opening ScopeLock…
+      </main>
+    );
+  return (
+    <Workspace
+      key={state.account?.id ?? "guest"}
+      account={state.account}
+      enabled={state.enabled}
+      unavailable={state.unavailable}
+      activate={activate}
+    />
+  );
+}
+function Workspace({
+  account,
+  enabled,
+  unavailable,
+  activate,
+}: {
+  account?: Account;
+  enabled: boolean;
+  unavailable?: boolean;
+  activate: (account?: Account) => void;
+}) {
+  const [accountView, accountTab] = useState(false);
   const [p, set] = useState<Project>(initial);
   const [undo, remember] = useState<{ before: Project; after: Project } | null>(
     null,
@@ -339,6 +370,7 @@ export default function Page() {
       editingBody ||
       editingTasks ||
       tab === "Questions",
+    account,
   );
   useEffect(() => {
     try {
@@ -777,7 +809,10 @@ export default function Page() {
               className="openProjects"
               title="Projects"
               aria-label="Projects"
-              onClick={() => show("projects")}
+              onClick={() => {
+                accountTab(false);
+                show("projects");
+              }}
             >
               <FolderOpen size={21} />
               <span>Projects</span>
@@ -792,6 +827,26 @@ export default function Page() {
             >
               <CircleHelp size={21} />
             </button>
+            {enabled && (
+              <button
+                className="accountTrigger"
+                aria-label={account ? "My account" : "Sign in"}
+                title={account?.email || "Sign in"}
+                onClick={() => {
+                  accountTab(true);
+                  show("projects");
+                }}
+              >
+                {account ? (
+                  <b>{account.email[0].toUpperCase()}</b>
+                ) : (
+                  <>
+                    <CircleUserRound size={21} />
+                    <span>Sign in</span>
+                  </>
+                )}
+              </button>
+            )}
             <span className="divider" />
             <button className="dark" onClick={() => start("new")}>
               <Plus />
@@ -804,7 +859,13 @@ export default function Page() {
         {projects.status === "failed" && (
           <div role="alert" className="shell saveProblem">
             {projects.error}{" "}
-            <button className="link" onClick={() => show("projects")}>
+            <button
+              className="link"
+              onClick={() => {
+                accountTab(false);
+                show("projects");
+              }}
+            >
               Open Projects
             </button>
           </div>
@@ -1462,7 +1523,14 @@ export default function Page() {
       )}
       {modal === "projects" && (
         <ModalBox title="Projects" close={close}>
-          <ProjectLibrary projects={projects} project={p} />
+          <ProjectLibrary
+            projects={projects}
+            project={p}
+            accountView={accountView}
+            enabled={enabled}
+            activate={activate}
+            unavailable={unavailable}
+          />
         </ModalBox>
       )}
       {modal === "baseline" && (

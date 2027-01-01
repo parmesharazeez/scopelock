@@ -222,3 +222,125 @@ dialog:has(.projectLibrary) {
     display: none;
   }
 }
+.accountLoading {
+  display: grid;
+  min-height: 65vh;
+  place-items: center;
+  font-weight: 650;
+  color: var(--muted);
+}
+.header .actions:has(.accountTrigger) {
+  gap: 12px;
+}
+.header .actions:has(.accountTrigger) .divider {
+  display: none;
+}
+.accountTrigger {
+  min-width: 32px;
+  min-height: 36px;
+  gap: 6px;
+}
+.accountTrigger b {
+  border-radius: 50%;
+  background: #ffeadb;
+  color: #a42e00;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+}
+.accountTrigger:hover {
+  color: #bf3703;
+}
+.googlePanel {
+  display: grid;
+  gap: 12px;
+  text-align: center;
+  justify-items: center;
+  background: #faf9f6;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.googlePanel > strong {
+  font: 760 20px/1.3 var(--heading);
+  letter-spacing: -0.035em;
+}
+.googlePanel p {
+  margin: 0;
+  max-width: 360px;
+}
+.googlePanel > small svg {
+  vertical-align: -2px;
+}
+.googlePanel a {
+  color: inherit;
+}
+.googlePanel .copyLocal {
+  display: flex;
+  text-align: left;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  font-weight: 600;
+  max-width: 360px;
+}
+.copyLocal input {
+  flex: none;
+  margin: 2px 0;
+}
+.copyLocal small {
+  font-weight: 400;
+  margin-top: 3px;
+}
+.googleButton {
+  width: 100%;
+  display: grid;
+  justify-content: center;
+  min-width: 0;
+}
+.googleButton:empty {
+  display: block;
+  height: 0;
+}
+.alternative {
+  margin: 22px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 560;
+}
+.alternative:after,
+.alternative:before {
+  content: "";
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+@media (max-width: 1270px) {
+  .accountTrigger span {
+    display: none;
+  }
+  .header .actions:has(.accountTrigger) {
+    gap: 8px;
+  }
+}
+@media (min-width: 761px) and (max-width: 850px) {
+  .header .actions:has(.accountTrigger) {
+    gap: 3px;
+  }
+}
+@media (max-width: 450px) {
+  .header .actions:has(.accountTrigger) {
+    gap: 3px;
+  }
+  .header .actions:has(.accountTrigger) .icon[aria-label="How it works"] {
+    display: none;
+  }
+  .googlePanel {
+    padding: 15px 9px;
+  }
+}

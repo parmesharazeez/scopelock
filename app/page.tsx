@@ -53,7 +53,7 @@ const faqs = [
     "Where does my client’s message go?",
     process.env.NEXT_PUBLIC_STATIC
       ? "Projects save automatically in this browser, even after you close the tab. This version reviews messages in your browser."
-      : "Projects save automatically in this browser, even after you close the tab. Open Projects → Sync devices to sync an encrypted copy using a private code. Gemini is on by default when available. Clicking Review request or Review changes sends only the displayed message or reply through our server to Google. Remove private details first. Turn off Review with Gemini to skip Google’s check.",
+      : "Projects save automatically in this browser, even after you close the tab. Sign in with Google to reopen your projects on another device, or choose Projects → Sync devices for a private code. Gemini is on by default when available. Clicking Review request or Review changes sends only the displayed message or reply through our server to Google. Remove private details first. Turn off Review with Gemini to skip Google’s check.",
   ],
   [
     "What if the client changes the scope?",
@@ -212,6 +212,9 @@ export default function Home() {
         <div className={s.wrap}>
           <Brand />
           <small>Built by Codeflux</small>
+          <Link href="/privacy" style={{ color: "inherit" }}>
+            Privacy
+          </Link>
           <a href="#top">Back to top ↑</a>
         </div>
       </footer>

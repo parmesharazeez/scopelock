@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { backup, readBackup, type Project } from "../../lib/projects";
 import type { useProjects } from "./use-projects";
+import { GoogleLogin, AccountPanel, type Account } from "./account";
 import "./projects.css";
 
 type Manager = ReturnType<typeof useProjects>;
@@ -33,7 +34,15 @@ export function saveLabel({ status, active }: Manager) {
 export function ProjectLibrary({
   projects,
   project,
+  accountView,
+  enabled,
+  activate,
+  unavailable,
 }: {
+  accountView: boolean;
+  enabled: boolean;
+  activate: (account?: Account) => void;
+  unavailable?: boolean;
   projects: Manager;
   project: Project;
 }) {
@@ -46,7 +55,7 @@ export function ProjectLibrary({
     error,
   } = projects;
   const file = useRef<HTMLInputElement>(null);
-  const [syncView, view] = useState(status === "offline");
+  const [syncView, view] = useState(accountView || status === "offline");
   const [confirm, ask] = useState("");
   const [query, search] = useState("");
   const [provided, input] = useState("");
@@ -78,9 +87,16 @@ export function ProjectLibrary({
             Saved ({records.length})
           </button>
           <button aria-pressed={syncView} onClick={() => change(true)}>
-            {code ? <CloudCheck /> : <Cloud />}Sync devices
+            {code ? <CloudCheck /> : <Cloud />}
+            {projects.account ? "Account" : "Sync devices"}
           </button>
         </div>
+      )}
+      {unavailable && (
+        <p className="saveProblem" role="alert">
+          Can’t check your account. Showing browser projects. Reload to
+          reconnect.
+        </p>
       )}
       {error && (
         <p className="saveProblem" role="alert">
@@ -227,137 +243,168 @@ export function ProjectLibrary({
         </>
       ) : (
         <>
-          <div className="syncIntro">
-            <span>
-              <LockKeyhole />
-            </span>
-            <div>
-              <strong>
-                {code
-                  ? "This device is connected"
-                  : "Take your projects with you"}
-              </strong>
-              <small>
-                {code
-                  ? "Wait for Projects synced before switching devices. Use Sync now to check for updates."
-                  : "ScopeLock encrypts all current and future projects in your browser before syncing them to Vercel. Connect only on trusted devices."}
-              </small>
-            </div>
-          </div>
-          {!code ? (
-            <>
-              <p>
-                Anyone with your code can read, change or delete your projects.
-                Save it somewhere safe. We can’t recover a lost code.
-              </p>
-              <button
-                className="dark syncButton"
-                disabled={busy || status === "failed"}
-                onClick={async () => {
-                  if (await sync("create")) reveal(true);
-                }}
-              >
-                <KeyRound />
-                Create sync code
-              </button>
-              <form
-                className="joinLibrary"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (await sync("join", provided)) change(false);
-                }}
-              >
-                <label htmlFor="enterCode">
-                  <strong>Already have a code?</strong>
-                </label>
-                <input
-                  id="enterCode"
-                  type="password"
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder="Paste your private sync code"
-                  value={provided}
-                  onChange={(e) => input(e.target.value)}
-                />
-                <small>
-                  Connecting combines this browser’s projects with the synced
-                  library.
-                </small>
-                <button
-                  className="outline syncButton"
-                  disabled={!provided.trim() || busy || status === "failed"}
-                >
-                  Connect device
-                </button>
-              </form>
-            </>
-          ) : (
+          {projects.account ? (
             <>
               <div className="libraryInfo">
                 <span role="status">{saveLabel(projects)}</span>
                 {refresh}
               </div>
-              <p>
-                On your other device, open Projects → Sync devices and enter
-                this code. Anyone with it can read, change or delete your
-                projects. Keep a private copy for recovery.
-              </p>
-              {visible && (
-                <input
-                  readOnly
-                  aria-label="Private sync code"
-                  value={code}
-                  onFocus={(e) => e.target.select()}
-                />
+              <AccountPanel
+                projects={projects}
+                activate={() => activate()}
+                account={projects.account}
+              />
+            </>
+          ) : (
+            <>
+              {enabled && (
+                <GoogleLogin projects={projects} activate={activate} />
               )}
-              <div className="codeTools">
-                <button className="outline" onClick={() => reveal(!visible)}>
-                  {visible ? "Hide code" : "Show code"}
-                </button>
-                <button
-                  className="dark"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(code);
-                      report("Code copied");
-                    } catch {
-                      reveal(true);
-                      report("Select the code and copy it manually.");
-                    }
-                  }}
-                >
-                  {message === "Code copied" ? <Check /> : <Copy />}Copy code
-                </button>
+              {enabled && (
+                <div className="alternative">
+                  {code ? "Private code library" : "Or use a private code"}
+                </div>
+              )}
+              <div className="syncIntro">
+                <span>
+                  <LockKeyhole />
+                </span>
+                <div>
+                  <strong>
+                    {code
+                      ? "This device is connected"
+                      : enabled
+                        ? "Sync with a code"
+                        : "Take your projects with you"}
+                  </strong>
+                  <small>
+                    {code
+                      ? "Wait for Projects synced before switching devices. Use Sync now to check for updates."
+                      : "ScopeLock encrypts all current and future projects in your browser before syncing them to Vercel. Connect only on trusted devices."}
+                  </small>
+                </div>
               </div>
-              {confirm === "disconnect" ? (
-                <div className="confirmProject">
+              {!code ? (
+                <>
                   <p>
-                    This removes the code and all synced projects from this
-                    browser. Save your code first to reconnect. Your cloud copy
-                    will stay available.
+                    Anyone with your code can read, change or delete your
+                    projects. Save it somewhere safe. We can’t recover a lost
+                    code.
                   </p>
-                  <div>
-                    <button className="plain" onClick={() => ask("")}>
-                      Cancel
+                  <button
+                    className="dark syncButton"
+                    disabled={busy || status === "failed"}
+                    onClick={async () => {
+                      if (await sync("create")) reveal(true);
+                    }}
+                  >
+                    <KeyRound />
+                    Create sync code
+                  </button>
+                  <form
+                    className="joinLibrary"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (await sync("join", provided)) change(false);
+                    }}
+                  >
+                    <label htmlFor="enterCode">
+                      <strong>Already have a code?</strong>
+                    </label>
+                    <input
+                      id="enterCode"
+                      type="password"
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      placeholder="Paste your private sync code"
+                      value={provided}
+                      onChange={(e) => input(e.target.value)}
+                    />
+                    <small>
+                      Connecting combines this browser’s projects with the
+                      synced library.
+                    </small>
+                    <button
+                      className="outline syncButton"
+                      disabled={!provided.trim() || busy || status === "failed"}
+                    >
+                      Connect device
+                    </button>
+                  </form>
+                </>
+              ) : (
+                <>
+                  <div className="libraryInfo">
+                    <span role="status">{saveLabel(projects)}</span>
+                    {refresh}
+                  </div>
+                  <p>
+                    On your other device, open Projects → Sync devices and enter
+                    this code. Anyone with it can read, change or delete your
+                    projects. Keep a private copy for recovery.
+                  </p>
+                  {visible && (
+                    <input
+                      readOnly
+                      aria-label="Private sync code"
+                      value={code}
+                      onFocus={(e) => e.target.select()}
+                    />
+                  )}
+                  <div className="codeTools">
+                    <button
+                      className="outline"
+                      onClick={() => reveal(!visible)}
+                    >
+                      {visible ? "Hide code" : "Show code"}
                     </button>
                     <button
                       className="dark"
-                      disabled={busy || status !== "synced"}
-                      onClick={projects.disconnect}
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(code);
+                          report("Code copied");
+                        } catch {
+                          reveal(true);
+                          report("Select the code and copy it manually.");
+                        }
+                      }}
                     >
-                      Remove local copies
+                      {message === "Code copied" ? <Check /> : <Copy />}Copy
+                      code
                     </button>
                   </div>
-                </div>
-              ) : (
-                <button
-                  className="plain disconnect"
-                  disabled={busy || status !== "synced"}
-                  onClick={() => ask("disconnect")}
-                >
-                  Disconnect this browser
-                </button>
+                  {confirm === "disconnect" ? (
+                    <div className="confirmProject">
+                      <p>
+                        This removes the code and all synced projects from this
+                        browser. Save your code first to reconnect. Your cloud
+                        copy will stay available.
+                      </p>
+                      <div>
+                        <button className="plain" onClick={() => ask("")}>
+                          Cancel
+                        </button>
+                        <button
+                          className="dark"
+                          disabled={busy || status !== "synced"}
+                          onClick={projects.disconnect}
+                        >
+                          Remove local copies
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      className="plain disconnect"
+                      disabled={busy || status !== "synced"}
+                      onClick={() => ask("disconnect")}
+                    >
+                      Disconnect this browser
+                    </button>
+                  )}
+                </>
               )}
             </>
           )}

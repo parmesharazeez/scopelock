@@ -14,19 +14,19 @@ import {
 } from "../../lib/projects";
 import { exchange, makeCode } from "../../lib/sync";
 
-const key = "scopelock:library:v2";
+import { libraryKey, type Account } from "./account";
 const previous = "scopelock:tab:v1";
-const current = "scopelock:current:v2";
+
 const changed = (rows: Entry[], base: Library["synced"]) =>
   rows.length !== Object.keys(base).length ||
   rows.some((r) => r.version !== base[r.id]);
 const sorted = (rows: Entry[]) =>
   [...rows].sort((a, b) => b.updated.localeCompare(a.updated));
-function read() {
+function readLibrary(key: string) {
   const text = localStorage.getItem(key);
   return text ? librarySchema.parse(JSON.parse(text)) : emptyLibrary();
 }
-function safeCurrent() {
+function safeCurrent(current: string) {
   try {
     return sessionStorage.getItem(current) ?? localStorage.getItem(current);
   } catch {
@@ -40,7 +40,15 @@ export function useProjects(
   replace: (p: Project, background?: boolean) => void,
   flash: (message: string) => void,
   editing: boolean,
+  account?: Account,
 ) {
+  const key = libraryKey(account);
+  const current = "scopelock:current:v2" + (account ? ":" + account.id : "");
+  function read() {
+    const data = readLibrary(key);
+    if (account) data.code = account.key;
+    return data;
+  }
   const [library, showLibrary] = useState<Library>(emptyLibrary);
   const [active, setActive] = useState<Entry>();
   const [status, setStatus] = useState<
@@ -87,7 +95,10 @@ export function useProjects(
   }
   function store(data: Library) {
     data.records = sorted(data.records);
-    localStorage.setItem(key, JSON.stringify(data));
+    localStorage.setItem(
+      key,
+      JSON.stringify(account ? { ...data, code: undefined } : data),
+    );
     latest.current.library = data;
     showLibrary(data);
     setStatus(
@@ -206,7 +217,10 @@ export function useProjects(
       )
         throw Error("Storage changed. Refresh to try again.");
       for (let i = 0; i < 3; i++) {
-        const remote = mode === "create" ? null : await exchange(code);
+        const remote =
+          mode === "create"
+            ? null
+            : await exchange(code, undefined, account?.id);
         if (mode !== "create" && !remote) continue;
         const merged = mergeProjects(
           data.records,
@@ -215,10 +229,14 @@ export function useProjects(
         );
         let confirmed = remote;
         if (!remote || changed(merged.records, versions(remote.records))) {
-          confirmed = await exchange(code, {
-            records: merged.records,
-            revision: remote?.revision ?? null,
-          });
+          confirmed = await exchange(
+            code,
+            {
+              records: merged.records,
+              revision: remote?.revision ?? null,
+            },
+            account?.id,
+          );
         }
         if (!confirmed) continue;
         if (!alive.current) return false;
@@ -247,6 +265,15 @@ export function useProjects(
         linked = true;
         const here = latest.current.active;
         const match = next.records.find((r) => r.id === here?.id);
+        if (
+          account &&
+          !here &&
+          !latest.current.editing &&
+          latest.current.p === initial &&
+          next.records.length > 0 &&
+          !data.records.length
+        )
+          switchEntry(next.records[0], "background");
         if (here && match?.version !== here.version) {
           if (!latest.current.editing && latest.current.p === saved.current)
             switchEntry(match, "background");
@@ -281,7 +308,7 @@ export function useProjects(
     }
   }
   function disconnect() {
-    if (lock.current) return;
+    if (account || lock.current) return;
     try {
       const data = read();
       if (
@@ -313,9 +340,10 @@ export function useProjects(
       try {
         old = legacy ? projectSchema.safeParse(JSON.parse(legacy)) : null;
       } catch {}
-      const selection = safeCurrent();
+      const selection = safeCurrent(current);
       const chosen =
-        selection === null
+        selection === null ||
+        (account && !data.records.some((r) => r.id === selection))
           ? sorted(data.records)[0]
           : data.records.find((r) => r.id === selection);
       if (
@@ -410,6 +438,7 @@ export function useProjects(
     persist(p);
   }, [p]);
   return {
+    account,
     active,
     library,
     status,
