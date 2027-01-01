@@ -39,7 +39,7 @@ const negative =
   /\b(no|never|not|without|don['’]t|won['’]t|can['’]t|isn['’]t|exclude[ds]?|avoid|skip|unnecessary|except|remove)\b/i;
 const end = (s: string) => s.replace(/[.!?]+$/, "");
 const date =
-  /\b(?:\d{1,2}(?:st|nd|rd|th)?[ -])?(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:[ -]\d{1,2}(?:st|nd|rd|th)?)?(?:,? \d{4})?\b|\b(?:\d{4}[-/]\d\d?[-/]\d\d?|(?:in |within )?\d+(?:\s*(?:[-–]|to)\s*\d+)? (?:days?|weeks?|months?)|\d\d?[/-]\d\d?(?:[/-]\d{2,4})?|asap|soon(?:est)?|urgent(?:ly)?|quickly|tomorrow|next (?:week|month)|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/gi;
+  /\b(?:\d{1,2}(?:st|nd|rd|th)?[ -])?(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:[ -]\d{1,2}(?:st|nd|rd|th)?)?(?:(?:,? |-)\d{4})?\b|\b(?:\d{4}[-/]\d\d?[-/]\d\d?|(?:in |within )?\d+(?:\s*(?:[-–]|to)\s*\d+)? (?:days?|weeks?|months?)|\d\d?[/-]\d\d?(?:[/-]\d{2,4})?|asap|soon(?:est)?|urgent(?:ly)?|quickly|tomorrow|next (?:week|month)|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/gi;
 // A currency can qualify either end of a range. Keep the full phrase for
 // the source highlight, without absorbing a following count such as “and 5 pages”.
 const amount = String.raw`\d+(?:[,.]\d+)*`;
@@ -160,7 +160,7 @@ function dateWarning(d: string, part: string) {
   const iso = d.match(/^(\d{4})[-/](\d\d?)[-/](\d\d?)$/);
   const numeric = d.match(/^(\d\d?)[/-](\d\d?)(?:[/-](\d{2,4}))?$/);
   const named = d.match(
-    /^(?:(\d{1,2})(?:st|nd|rd|th)?[ -])?([a-z]+)(?:[ -](\d{1,2})(?:st|nd|rd|th)?)?(?:,? (\d{4}))?$/i,
+    /^(?:(\d{1,2})(?:st|nd|rd|th)?[ -])?([a-z]+)(?:[ -](\d{1,2})(?:st|nd|rd|th)?)?(?:(?:,? |-)(\d{4}))?$/i,
   );
   let warning = "";
   if (iso) warning = calendarWarning(Number(iso[2]), Number(iso[3]), iso[1]);
@@ -182,7 +182,7 @@ function dateWarning(d: string, part: string) {
       warning = calendarWarning(month, Number(named[1] || named[3]), named[4]);
   }
   if (warning) return warning;
-  if (!/\d/.test(d) || /^[a-z]+ \d{4}$/i.test(d))
+  if (!/\d/.test(d) || /^[a-z]+[ -]\d{4}$/i.test(d))
     return "Ask for a specific launch date.";
   return !/(launch|deadline|live|by |ready|deliver|finish|due|complete|publish|within|before|release)/i.test(
     part,
