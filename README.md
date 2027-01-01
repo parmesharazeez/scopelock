@@ -19,6 +19,12 @@ Start on the [homepage](https://scopelock-codeflux.vercel.app/). Use the interac
 5. Open **Brief**. Six decisions should now be confirmed. Look for the shirt and size in the WhatsApp check, online payments in the exclusions, and the launch date and visual reference still open. Select **Client preview**. Read the open questions and toggle the deliverables checklist. Copy the document, download the text or use **Print / PDF** to save a copy.
 6. Choose **New request** and try “Build a website with Stripe checkout. No online payments. Launch by 03/04/2027.” Review the flagged decisions. Check that the checklist contains no checkout task and that the questions ask for the month in words.
 
+## Resolve competing answers
+
+Try **Dental clinic → Review request → Launch date**. The client mentioned March 5 and March 10. When the client confirms one, select it and check the highlighted sentence. **Save decision** commits the choice. Closing the dialog leaves the original decision unchanged. An excluded payment option stays blocked. You can still type a correction.
+
+Try “We need a website. Use Stripe or PayPal. Budget 20,000 to 30,000 INR. We need 5-10 pages.” Check both payment choices, the entire budget range and the open page count. The launch date should still be missing.
+
 ## Compare a quote with later changes
 
 Save a baseline from the dashboard before agreeing on a quote. Each project can keep one baseline in the current tab. As you review replies and edit decisions, ScopeLock tracks added, changed and reopened decisions as well as newly excluded work and removed exclusions. **Copy client update** prepares a message for the client without sending it.
@@ -71,7 +77,7 @@ Copy .env.example to .env.local and set GEMINI_API_KEY on the server to enable G
 
 English pattern matching can miss unusual phrasing, misunderstand negation or mistake a product price for a budget. Each field holds one decision, so check complex or multi-feature requests manually. The date checks flag ambiguous numeric dates and impossible days in common named, numeric and ISO dates. The app does not resolve regional or relative dates or validate every date format. Exclusion checks cover common project, feature and workflow terms. Review manual edits before sharing. Source matches show evidence, not proof of meaning. Drafts do not sync across devices. Use download before closing a tab.
 
-The automated tests include 20 labeled example messages, targeted checks for exclusions, conflicting dates and invalid model evidence, baseline comparisons, and seventeen browser scenarios at desktop and phone sizes. These are regression checks. The proposed freelancer study and an independent accuracy benchmark have not been run.
+The automated tests include 20 labeled example messages, targeted checks for exclusions, conflicting dates and invalid model evidence, baseline comparisons, and nineteen browser scenarios at desktop and phone sizes. These are regression checks. The proposed freelancer study and an independent accuracy benchmark have not been run.
 
 ## Credits
 

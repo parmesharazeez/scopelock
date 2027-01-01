@@ -2093,3 +2093,27 @@ progress::-webkit-progress-value {
 dialog:has(.replyActions) {
   scroll-padding-bottom: 82px;
 }
+.sourceOptions p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.sourceOptions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 15px;
+}
+.sourceOptions .outline {
+  border-radius: 10px;
+  font-size: 13px;
+  min-height: 38px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  height: auto;
+  padding: 8px 12px;
+}
+.sourceOptions .outline[aria-pressed="true"] {
+  color: #12634a;
+  border-color: #87c9ad;
+  background: #e9faf1;
+}

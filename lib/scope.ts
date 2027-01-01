@@ -23,6 +23,7 @@ export type Finding = {
   reason: string;
   manual?: boolean;
   conflict?: string;
+  options?: { value: string; quote: string }[];
 };
 export type Findings = Record<Key, Finding>;
 export type Analysis = { items: Findings; exclusions: string[] };
@@ -38,17 +39,35 @@ const negative =
   /\b(no|never|not|without|don['’]t|won['’]t|can['’]t|isn['’]t|exclude[ds]?|avoid|skip|unnecessary|except|remove)\b/i;
 const end = (s: string) => s.replace(/[.!?]+$/, "");
 const date =
-  /\b(?:\d{1,2}(?:st|nd|rd|th)?[ -])?(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:[ -]\d{1,2}(?:st|nd|rd|th)?)?(?:,? \d{4})?\b|\b(?:\d{4}[-/]\d\d?[-/]\d\d?|\d\d?[/-]\d\d?(?:[/-]\d{2,4})?|(?:in |within )?\d+ (?:days?|weeks?|months?)|asap|soon(?:est)?|urgent(?:ly)?|quickly|tomorrow|next (?:week|month)|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/gi;
-const price =
-  /(?:(?:around|about|roughly|approx\.?|under|up to|max|between|below)\s+)?(?:(?:₹|\$|€|£|rs\.?|inr|usd|eur|gbp)\s*\d[\d,.]*(?:\s?[kK]|\s+lakhs?)?|\d[\d,.]*\s?(?:k\b|lakhs?|rupees|dollars|inr|usd|eur|gbp))(?:\s*(?:-|–|to|and)\s*[₹$€£]?\s*\d[\d,.]*k?)?/gi;
+  /\b(?:\d{1,2}(?:st|nd|rd|th)?[ -])?(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:[ -]\d{1,2}(?:st|nd|rd|th)?)?(?:,? \d{4})?\b|\b(?:\d{4}[-/]\d\d?[-/]\d\d?|(?:in |within )?\d+(?:\s*(?:[-–]|to)\s*\d+)? (?:days?|weeks?|months?)|\d\d?[/-]\d\d?(?:[/-]\d{2,4})?|asap|soon(?:est)?|urgent(?:ly)?|quickly|tomorrow|next (?:week|month)|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/gi;
+// A currency can qualify either end of a range. Keep the full phrase for
+// the source highlight, without absorbing a following count such as “and 5 pages”.
+const amount = String.raw`\d+(?:[,.]\d+)*`;
+const currency = String.raw`(?:[₹$€£]|rs\.?|inr|usd|eur|gbp)\s*`;
+const suffix = String.raw`(?:\s?(?:k|lakhs?|rupees|dollars|inr|usd|eur|gbp)\b)`;
+const qualifier = String.raw`(?:(?:around|about|roughly|approx\.?|under|up to|max|between|below)\s+)?`;
+const joinRange = String.raw`\s*(?:[-–]|to|and(?=\s*(?:${currency}|${amount}${suffix})))\s*`;
+const price = new RegExp(
+  [
+    // “between ₹10,000 and 15,000” shares the first currency.
+    String.raw`between\s+${currency}${amount}${suffix}?\s+and\s+(?:${currency})?${amount}${suffix}?`,
+    String.raw`${qualifier}${currency}${amount}${suffix}?(?:${joinRange}(?:${currency})?${amount}${suffix}?)?`,
+    String.raw`${qualifier}\b${amount}${suffix}?${joinRange}(?:${currency})?${amount}${suffix}`,
+    String.raw`${qualifier}\b${amount}${suffix}`,
+  ].join("|"),
+  "gi",
+);
 const types =
   /\b(?:(?:portfolio|business|e-?commerce|restaurant|corporate|booking|blog|marketing|wedding|travel|mobile|web|clothing|agency|personal|real estate|fitness|photography|one[- ]page|school|company|shopify|wordpress) )?(?:website|web site|site|landing page|online (?:store|shop)|webstore|app|dashboard|platform|portal|webshop|marketplace|portfolio|blog)\b(?: for (?:my |our |a |an |the )?(?!\d)[\p{L}][\p{L}\p{M}&'-]*(?: (?:brand|agency|business|company|shop|store|studio|clinic|firm|salon|practice|service|startup|restaurant|cafe|bakery))?)?/iu;
 const features =
   /\b(?:online order(?:s|ing)?|order(?:s|ing)? online|order(?:s|ing)? (?:via|through|on|by) whatsapp|online (?:store|shop)|e-?commerce|sell (?:online|products)|(?:online |appointment |table |class |room |event )?(?:bookings?|reservations?)|book (?:appointments?|a table|classes|rooms?)|(?:contact|inquiry|enquiry|lead|registration|signup|sign-up|quote|request) form|contact page|portfolio gallery|(?:image |photo )?gallery|newsletter|live chat|product (?:catalogue?|listing)|shopping cart|checkout|online payment[s]?|user accounts?|login|blog|search|subscriptions?|menu|donations?)\b/i;
 const method =
-  /\b(?:upi|whats\s?app(?: only)?|(?:stripe|razorpay|paypal)(?: checkout)?|(?:website |online |on[- ]site )?checkout|(?:pay|payments?) online|online payments?|cash on delivery|(?:google|outlook) calendar|calendly|(?:by |via )?(?:phone|email) only|(?:contact|enquiry|inquiry) form|live availability)\b/i;
+  /\b(?:upi|whats\s?app(?: only)?|(?:stripe|razorpay|paypal)(?: checkout)?|(?:website |online |on[- ]site )?checkout|(?:pay|payments?) online|online payments?|cash on delivery|(?:google|outlook) calendar|calendly|(?:by |via )?(?:phone|email) only|(?:contact|enquiry|inquiry) form|live availability)\b/gi;
 const qty =
-  /\b(?:about |around |roughly |up to |over )?\d+[\d,]*(?:\s*[-–]\s*\d+)?[- ](?:products?|items?|shirts?|t-shirts?|dresses|skus?|designs?|pages?|screens?|offerings?|services?|classes|rooms?|photos?|images?|locations?|sections?|courses?|listings?|pieces?|styles?|shoes|posts?|projects?|meals?|dishes|packages?|books?)\b/i;
+  /\b(?:about |around |roughly |up to |over )?\d+(?:,\d+)*(?:\s*(?:[-–]|to)\s*\d+)?[- ](?:products?|items?|shirts?|t-shirts?|dresses|skus?|designs?|pages?|screens?|offerings?|services?|classes|rooms?|photos?|images?|locations?|sections?|courses?|listings?|pieces?|styles?|shoes|posts?|projects?|meals?|dishes|packages?|books?)\b/i;
+const allCounts = new RegExp(qty.source, "gi");
+const range = /\d\s*(?:[-–]|to)\s*\d/i;
+const duration = /\b(?:days?|weeks?|months?)$/i;
 const assets =
   /\b(?:photos?|images?|pictures?|descriptions?|content|copy|text|assets|logos?|photography|branding|videos?)\b/i;
 const supplier =
@@ -136,6 +155,8 @@ function calendarWarning(month: number, day: number, year?: string) {
   return month < 1 || month > 12 || day < 1 || day > limit ? invalidDate : "";
 }
 function dateWarning(d: string, part: string) {
+  if (duration.test(d) && range.test(d))
+    return "Confirm a launch date for this time range.";
   const iso = d.match(/^(\d{4})[-/](\d\d?)[-/](\d\d?)$/);
   const numeric = d.match(/^(\d\d?)[/-](\d\d?)(?:[/-](\d{2,4}))?$/);
   const named = d.match(
@@ -170,11 +191,15 @@ function dateWarning(d: string, part: string) {
     : "";
 }
 
+export function canSelectOption(key: Key, quote: string) {
+  return key !== "date" || !dateWarning(quote, quote);
+}
+
 const budgetMarker = /\b(?:budget|spend|afford|quote|price range)\b/i;
 const unitPrice =
   /\b(?:each|per (?:item|unit|product|shirt|piece|month|year)|unit price|priced at|retail price|sells? for|(?:shirts?|items?|products?) (?:costs?|at))\b/i;
 const bareBudget =
-  /\bbudget\s*(?:(?:is|of|around|about|under|up to)\s+|[:=\-]\s*)?(\d[\d,.]*)/i;
+  /\bbudget\s*(?:(?:is|of)\s+|[:=\-]\s*)?((?:(?:around|about|under|up to|between)\s+)?\d+(?:[,.]\d+)*(?:\s*(?:[-–]|to|and)\s*\d+(?:[,.]\d+)*(?!\d|\s+(?:pages?|products?|weeks?|days?)))?)/i;
 export function analyze(text: string): Analysis {
   const lines = sentences(text);
   const items = Object.fromEntries(
@@ -208,7 +233,10 @@ export function analyze(text: string): Analysis {
       const add = (k: Key, q: string | undefined, v?: string, why = "") => {
         if (!q) return;
         const quote = end(q);
-        const value = cap(v || quote);
+        const value =
+          k === "style" && /^(https?:|www\.)/i.test(quote)
+            ? quote
+            : cap(v || quote);
         const reason = excluded
           ? "Check the negative wording before confirming."
           : maybe.test(part)
@@ -218,11 +246,21 @@ export function analyze(text: string): Analysis {
         if (prev.source) {
           if (prev.value.toLowerCase() === value.toLowerCase() && !reason)
             return;
+          const options = prev.options ?? [
+            { value: prev.value, quote: prev.quote },
+          ];
+          if (
+            !options.some(
+              (option) => option.value.toLowerCase() === value.toLowerCase(),
+            )
+          )
+            options.push({ value, quote });
           items[k] = {
             status: "Unclear",
-            source: [...new Set([prev.source, line])].join("\n"),
+            options,
+            source: [...new Set([...prev.source.split("\n"), line])].join("\n"),
             quote: prev.quote,
-            value: prev.value + " / " + value,
+            value: options.map((option) => option.value).join(" / "),
             reason: "Multiple mentions. Check for conflicting instructions.",
           };
           return;
@@ -263,7 +301,14 @@ export function analyze(text: string): Analysis {
             : "",
         );
       }
-      for (const d of part.match(date) ?? []) {
+      // Mask amounts, counts and web addresses so 5-10 pages and a URL
+      // containing a date cannot turn into a deadline.
+      const dateText = part
+        .replace(/(?:https?:\/\/|www\.)\S+/gi, " ")
+        .replace(price, " ")
+        .replace(bareBudget, " ")
+        .replace(allCounts, " ");
+      for (const d of dateText.match(date) ?? []) {
         if (
           /^may$/i.test(d) &&
           !/\b(?:by|in|launch|deadline)\s+may/i.test(part)
@@ -278,29 +323,53 @@ export function analyze(text: string): Analysis {
         const look = part.match(design)?.[0];
         add("style", look, undefined, "Ask for a visual reference.");
       }
-      const m = part.match(method)?.[0];
-      if (m && !excluded)
-        add(
-          "flow",
-          m,
-          undefined,
-          /whats\s?app/i.test(m) &&
-            !/order|only|book|message|via|use |contact/i.test(part) &&
-            part.length > 12
-            ? "Check how WhatsApp should be used."
-            : "",
-        );
+      const methodText = part
+        .split(/\binstead of\b/i)[0]
+        .replace(/(?:https?:\/\/|www\.)\S+/gi, " ");
+      const matches = methodText.match(method) ?? [];
+      // “Online payments via Stripe” is one method. Only split competing
+      // methods when the wording indicates a choice.
+      const methods = /\bor\b|[a-z]\s*\/\s*[a-z]/i.test(methodText)
+        ? matches
+        : matches
+            .filter(
+              (m) =>
+                !(
+                  /^(?:(?:online |website )?checkout|online payments?|(?:pay|payments?) online)$/i.test(
+                    m,
+                  ) &&
+                  matches.some((other) =>
+                    /^(?:stripe|paypal|razorpay|upi)\b/i.test(other),
+                  )
+                ),
+            )
+            .slice(0, 1);
+      if (!excluded)
+        for (const m of methods)
+          add(
+            "flow",
+            m,
+            undefined,
+            /whats\s?app/i.test(m) &&
+              !/order|only|book|message|via|use |contact/i.test(part) &&
+              part.length > 12
+              ? "Check how WhatsApp should be used."
+              : "",
+          );
       const n = part.match(qty)?.[0];
       if (!excluded)
         add(
           "size",
           n,
-          undefined,
-          n && /around|about|over|roughly|[-–]\s*\d/i.test(n)
+          n?.replace(
+            /^(\d+)-(page|product|item|screen|section|shirt)$/i,
+            (_, num, unit) => num + " " + unit + (Number(num) === 1 ? "" : "s"),
+          ),
+          n && (/around|about|up to|over|roughly/i.test(n) || range.test(n))
             ? "Confirm the exact amount."
             : "",
         );
-      if (assets.test(part))
+      if (assets.test(part.replace(/\b(?:photo|image) gallery\b/gi, "")))
         add(
           "content",
           end(part.trim()),
@@ -332,6 +401,8 @@ export function info(items: Findings) {
   const store =
     /store|shop\b|cloth|order|commerce|cart|product|sell|checkout/i.test(topic);
   const booking = /book|reserv|appoint/i.test(topic);
+  const productCount =
+    store && !/\b(?:pages?|screens?|sections?)\b/i.test(items.size.value);
   const labels = {
     project: "Project type",
     feature: "Main feature",
@@ -339,7 +410,7 @@ export function info(items: Findings) {
     date: "Launch date",
     style: "Visual style",
     flow: store ? "Order method" : booking ? "Booking method" : "User journey",
-    size: store ? "Product count" : "Project size",
+    size: productCount ? "Product count" : "Project size",
     content: "Content supply",
   };
   const questions = {
@@ -355,7 +426,7 @@ export function info(items: Findings) {
       "Which date do you need the " +
       (store ? "store" : "project") +
       " to go live?",
-    size: store
+    size: productCount
       ? "How many products will you launch with?"
       : "How many pages, sections or items do you need at launch?",
     content: store
@@ -363,6 +434,19 @@ export function info(items: Findings) {
       : "Who will provide the text, images and other content?",
     style: "Which website best captures the look you want?",
   };
+  if (items.size.reason === "Confirm the exact amount.")
+    questions.size =
+      "You mentioned " +
+      items.size.value +
+      ". What exact count should we include at launch?";
+  if (items.date.reason.startsWith("Confirm a launch date"))
+    questions.date =
+      "You mentioned " +
+      items.date.value +
+      ". Which exact launch date should we plan for?";
+  if (items.budget.reason.startsWith("Multiple"))
+    questions.budget =
+      "Which budget should we plan around (" + items.budget.value + ")?";
   if (items.date.reason.startsWith("Multiple"))
     questions.date =
       "I saw multiple dates (" +
@@ -370,9 +454,7 @@ export function info(items: Findings) {
       "). Which is the final launch date?";
   if (items.flow.reason.startsWith("Multiple"))
     questions.flow =
-      "Which of these options should we include at launch: " +
-      items.flow.value +
-      "?";
+      "Which option should we include at launch (" + items.flow.value + ")?";
   if (items.date.reason === invalidDate)
     questions.date =
       "Could you check the launch date? “" +
@@ -386,10 +468,18 @@ export function info(items: Findings) {
   if (items.budget.reason.startsWith("Check whether this amount"))
     questions.budget =
       "Is " + items.budget.value + " the project budget or a unit price?";
-  for (const key of keys)
-    if (items[key].conflict)
-      questions[key] =
-        "Should we include “" + items[key].value + "” or keep it out of scope?";
+  for (const key of keys) {
+    const { conflict, options, value } = items[key];
+    if (!conflict) continue;
+    questions[key] =
+      options && options.length > 1
+        ? "You mentioned “" +
+          value +
+          "” and also said “" +
+          conflict +
+          "”. Which option should we use?"
+        : "Should we include “" + value + "” or keep it out of scope?";
+  }
   const pair = store
     ? [
         [
@@ -413,7 +503,7 @@ export function info(items: Findings) {
           ],
         ]
       : null;
-  return { labels, questions, store, pair, booking };
+  return { labels, questions, store, productCount, pair, booking };
 }
 export const order: Key[] = [
   "project",
@@ -426,7 +516,7 @@ export const order: Key[] = [
   "style",
 ];
 export function brief({ items, exclusions }: Analysis) {
-  const { labels, store } = info(items);
+  const { labels, productCount } = info(items);
   const yes = (k: Key) =>
     items[k].status === "Confirmed" ? items[k].value : "";
   const open = order.filter((k) => !yes(k));
@@ -447,11 +537,11 @@ export function brief({ items, exclusions }: Analysis) {
   if (yes("feature") && yes("feature") !== yes("project") && !yes("flow"))
     tasks.push("Implement " + lowerFirst(yes("feature")) + ".");
   const clientAssets = yes("content").match(
-    /^Client supplies (.+?)(?: for (?:all )?[\d,]+ .*)?$/i,
+    /^Client supplies (?:the )?(.+?)(?: for (?:all )?[\d,]+ .*)?$/i,
   )?.[1];
   if (yes("size"))
     tasks.push(
-      (store ? "List " : "Include ") +
+      (productCount ? "List " : "Include ") +
         yes("size") +
         (clientAssets ? " with the client’s " + clientAssets : "") +
         ".",
@@ -473,7 +563,14 @@ export function brief({ items, exclusions }: Analysis) {
           fields +
           " in the message.",
       );
-    else
+    else if (/form$/i.test(yes("flow"))) {
+      if (
+        yes("feature") &&
+        yes("feature").toLowerCase() !== yes("flow").toLowerCase()
+      )
+        tasks.push("Implement " + lowerFirst(yes("feature")) + ".");
+      tasks.push("Build and test the " + lowerFirst(yes("flow")) + ".");
+    } else
       tasks.push(
         "Test " +
           (yes("feature") ? lowerFirst(yes("feature")) : "the full flow") +

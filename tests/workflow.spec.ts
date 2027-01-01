@@ -395,3 +395,76 @@ test("Editing the request keeps the baseline while a new project clears it and f
   await expect(doc).toContainText("not a valid calendar date");
   await expect(doc).not.toContainText(/baseline|₹20,000/);
 });
+
+test("Choose a cited launch date, cancel it, then save and export the agreed date", async ({
+  page,
+}) => {
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("Switch sample project").click();
+  await page.getByText("Dental clinic", { exact: true }).click();
+  await btn("Review request").click();
+  const date = page.locator(".decision").filter({ hasText: "Launch date" });
+  await date.click();
+  const dialog = page.getByRole("dialog");
+  const options = dialog.getByRole("group", {
+    name: "Options from the client",
+  });
+  await expect(options.getByRole("button")).toHaveCount(2);
+  await btn("March 10").click();
+  await expect(dialog.locator("mark")).toHaveText("March 10");
+  await expect(page.getByLabel("Decision status")).toHaveValue("Confirmed");
+  await btn("Close dialog").click();
+  await expect(date).toContainText("Unclear");
+  await date.click();
+  await btn("March 10").click();
+  await btn("Save decision").click();
+  await page.reload();
+  await expect(date).toContainText("March 10");
+  await expect(date).not.toContainText("March 5");
+  await btn("Brief").click();
+  await btn("Client preview").click();
+  const preview = page.getByRole("article", { name: "Client brief" });
+  await expect(preview).toContainText("March 10");
+  await expect(preview).not.toContainText("March 5");
+});
+test("Payment choices respect exclusions, page ranges stay open and unchanged decisions keep edits", async ({
+  page,
+}) => {
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("New request").click();
+  await page
+    .getByLabel("Client message")
+    .fill(
+      "We need a website. Use Stripe or PayPal. No Stripe. Budget 20,000 to 30,000 INR. We need 5-10 pages.",
+    );
+  await btn("Review request").click();
+  const flow = page.locator(".decision").filter({ hasText: "User journey" });
+  await expect(flow).toContainText("Stripe / PayPal");
+  await flow.click();
+  const choices = page.getByRole("group", { name: "Options from the client" });
+  await choices.getByRole("button", { name: "Stripe" }).click();
+  await expect(btn("Save decision")).toBeDisabled();
+  await choices.getByRole("button", { name: "PayPal" }).click();
+  await btn("Save decision").click();
+  await btn("Brief").click();
+  await expect(page.locator(".summary")).toContainText("20,000 to 30,000 INR");
+  await expect(page.locator(".summary")).toContainText("PayPal");
+  await expect(page.locator(".summary")).not.toContainText("Stripe");
+  await btn("Edit checklist").click();
+  await page
+    .getByRole("textbox", { name: "Deliverables checklist" })
+    .fill("My custom task");
+  await btn("Done editing").click();
+  await page.getByRole("checkbox", { name: "My custom task" }).check();
+  await btn("Review").click();
+  await page.locator(".decision").filter({ hasText: "Budget" }).click();
+  await btn("Save decision").click();
+  await btn("Brief").click();
+  await expect(
+    page.getByRole("checkbox", { name: "My custom task" }),
+  ).toBeChecked();
+  await btn("Client preview").click();
+  const doc = page.getByRole("article", { name: "Client brief" });
+  await expect(doc).toContainText("5-10 pages");
+  await expect(doc).not.toContainText("write out the month");
+});

@@ -63,6 +63,7 @@ import {
 } from "lucide-react";
 import {
   analyze,
+  canSelectOption,
   reconcileExclusions,
   conflictingExclusion,
   sample,
@@ -1909,7 +1910,37 @@ export default function Page() {
           ) : (
             <p>No source quote for this decision.</p>
           )}
-          {draft.reason && !draft.conflict && (
+          {draft.options && draft.options.length > 1 && (
+            <div
+              className="sourceOptions"
+              role="group"
+              aria-label="Options from the client"
+            >
+              <h3>Which did the client confirm?</h3>
+              <p>Choose the agreed wording or leave this decision open.</p>
+              <div>
+                {draft.options.map(({ value, quote }) => (
+                  <button
+                    key={value}
+                    disabled={!canSelectOption(key, quote)}
+                    className="outline"
+                    aria-pressed={
+                      draft.status === "Confirmed" && draft.value === value
+                    }
+                    onClick={() =>
+                      edit({ ...draft, value, quote, status: "Confirmed" })
+                    }
+                  >
+                    {draft.status === "Confirmed" && draft.value === value && (
+                      <Check />
+                    )}
+                    {value}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {draft.reason && !draft.conflict && draft.status !== "Confirmed" && (
             <p className="warning">{draft.reason}</p>
           )}
           {(blocked ||
@@ -1950,7 +1981,15 @@ export default function Page() {
               label="Decision wording"
               rows={2}
               value={draft.value}
-              onChange={(value) => edit({ ...draft, value })}
+              onChange={(value) =>
+                edit({
+                  ...draft,
+                  value,
+                  quote:
+                    draft.options?.find((o) => o.value === value.trim())
+                      ?.quote ?? draft.quote,
+                })
+              }
             />
           )}
           {draft.status !== "Confirmed" && (
@@ -1960,7 +1999,9 @@ export default function Page() {
             </>
           )}
           {key === "flow" && compare && compareButton}
-          {warning}
+          {(draft.status !== items[key].status ||
+            draft.value.trim() !== items[key].value) &&
+            warning}
           <button
             className="dark full"
             disabled={
@@ -1982,6 +2023,14 @@ export default function Page() {
                       manual: true,
                       reason: draft.status === "Unclear" ? draft.reason : "",
                     };
+              if (
+                draft.status === items[key].status &&
+                draft.value.trim() === items[key].value &&
+                draft.quote === items[key].quote
+              ) {
+                close();
+                return;
+              }
               const qs = { ...p.questions };
               delete qs[key];
               set({
