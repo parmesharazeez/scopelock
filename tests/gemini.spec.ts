@@ -138,7 +138,7 @@ test("Gemini quota failure falls back to the submitted local request", async ({
   await btn("Use sample reply").click();
   await btn("Review changes").click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Gemini unavailable · Local review");
+  await expect(dialog).toContainText("Gemini limit reached · Local review");
   await expect(
     dialog.getByRole("checkbox", { name: /Exclude from work/ }),
   ).not.toBeChecked();

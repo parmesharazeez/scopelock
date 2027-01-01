@@ -505,6 +505,7 @@ export default function Page() {
     wait(true);
     let result = analyze(text.trim());
     let engine: Project["ai"];
+    let fallbackReason = "Gemini unavailable";
     if (available && (useAI || modal === "ai"))
       try {
         const res = await fetch("/api/analyze", {
@@ -513,7 +514,15 @@ export default function Page() {
           body: JSON.stringify({ text: text.trim(), consent: true }),
           signal: AbortSignal.timeout(22000),
         });
-        if (!res.ok) throw Error();
+        if (!res.ok) {
+          const issue = await res.json().catch(() => null);
+          if (res.status === 429) fallbackReason = "Gemini limit reached";
+          else if (issue?.error === "timeout")
+            fallbackReason = "Gemini timed out";
+          else if (issue?.error === "invalid_response")
+            fallbackReason = "Couldn’t verify Gemini’s answer";
+          throw Error();
+        }
         const response: Analysis = await res.json();
         if (
           !Array.isArray(response?.exclusions) ||
@@ -528,7 +537,7 @@ export default function Page() {
         engine = "checked";
       } catch {
         engine = "fallback";
-        flash("Gemini was unavailable. Showing the local review.");
+        flash(fallbackReason + ". Showing the local review.");
       }
     wait(false);
     if (modal === "ai") {
@@ -587,7 +596,7 @@ export default function Page() {
       engine === "checked"
         ? "Checked with Gemini"
         : engine === "fallback"
-          ? "Gemini unavailable · Local review"
+          ? fallbackReason + " · Local review"
           : "Local review",
     );
     // A new review can change the suggestions even for the same reply.

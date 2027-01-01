@@ -72,3 +72,68 @@ test("Only opted-in reviews contact the model and bad quotes never get through",
   );
   assert.equal((await POST(req(true))).status, 429);
 });
+
+test("Temporary provider errors get at most one retry, with the same deadline and verified evidence", async (t) => {
+  const key = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = "mock-only";
+  t.after(() => {
+    if (key === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = key;
+  });
+  const req = () =>
+    new Request("https://example.org/api/analyze", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": "test-retry",
+      },
+      body: JSON.stringify({ consent: true, text: "We need a sizing quiz." }),
+    });
+  const busy = () =>
+    new Response(null, { status: 503, headers: { "Retry-After": "0" } });
+  const available = () =>
+    Response.json({
+      candidates: [
+        {
+          content: {
+            parts: [
+              {
+                text: JSON.stringify([
+                  { field: "feature", sentence: 1, quote: "sizing quiz" },
+                ]),
+              },
+            ],
+          },
+        },
+      ],
+    });
+  const responses = [
+    busy(),
+    available(),
+    busy(),
+    busy(),
+    new Response(null, { status: 429 }),
+    new Response(null, { status: 503, headers: { "Retry-After": "30" } }),
+  ];
+  const attempts: RequestInit[] = [];
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: unknown, init: RequestInit) => {
+      attempts.push(init);
+      return responses.shift()!;
+    },
+  );
+  const success = await POST(req());
+  assert.equal(success.status, 200);
+  assert.equal((await success.json()).items.feature.status, "Unclear");
+  assert.equal(attempts.length, 2);
+  assert.equal(attempts[0].signal, attempts[1].signal);
+  assert.equal(attempts[0].body, attempts[1].body);
+  assert.equal((await POST(req())).status, 503);
+  assert.equal(attempts.length, 4);
+  assert.equal((await POST(req())).status, 429);
+  assert.equal(attempts.length, 5);
+  assert.equal((await POST(req())).status, 503);
+  assert.equal(attempts.length, 6);
+});
