@@ -1,0 +1,224 @@
+.openProjects {
+  gap: 7px;
+  min-height: 36px;
+  position: relative;
+}
+.openProjects:hover,
+.openProjects svg {
+  color: #db450b;
+}
+.openProjects i {
+  width: 8px;
+  height: 8px;
+  background: var(--orange);
+  border-radius: 50%;
+  position: absolute;
+  top: 3px;
+  left: 15px;
+}
+dialog:has(.projectLibrary) {
+  width: min(92vw, 540px);
+}
+.projectLibrary p,
+.projectLibrary small {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+  display: block;
+}
+.projectLibrary [hidden] {
+  display: none;
+}
+.projectLibrary .saveProblem,
+.saveProblem {
+  background: #fff1e2;
+  color: #893309;
+  padding: 12px;
+  border-radius: 10px;
+}
+.projectTabs,
+.codeTools {
+  display: flex;
+  gap: 6px;
+}
+.projectTabs {
+  padding: 4px;
+  border-radius: 12px;
+  background: #f4f3ef;
+  margin-bottom: 16px;
+}
+.projectTabs button,
+.codeTools button {
+  flex: 1;
+  min-height: 38px;
+  font-size: 13px;
+  border-radius: 9px;
+  gap: 6px;
+}
+.projectTabs button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 5px #241f141a;
+}
+.projectTabs button[aria-pressed="true"] svg,
+.emptyProjects > svg,
+.syncIntro > span {
+  color: #e6490d;
+}
+.libraryInfo,
+.savedRow,
+.projectTools,
+.confirmProject > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.libraryInfo {
+  min-height: 34px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.emptyProjects {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 24px 18px;
+  border-radius: 14px;
+  border: 1px dashed #dcd9d2;
+  gap: 7px;
+}
+.emptyProjects strong,
+.syncIntro strong {
+  font-family: var(--heading);
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+.emptyProjects .outline {
+  margin-top: 6px;
+  min-height: 36px;
+  font-size: 13px;
+}
+.savedList {
+  max-height: 42dvh;
+  overflow: auto;
+  border-bottom: 1px solid var(--line);
+}
+.savedRow {
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+}
+.savedProject {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  justify-content: start;
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 8px;
+}
+.savedProject:hover {
+  background: var(--paper);
+}
+.savedProject strong {
+  font-size: 15px;
+}
+.savedProject small {
+  font-size: 12px;
+}
+.savedProject b {
+  color: #b53a09;
+}
+.savedProject:focus-visible {
+  outline-offset: -3px;
+}
+.projectTools {
+  margin: 14px 0 8px;
+}
+.confirmProject {
+  padding: 12px;
+  background: var(--paper);
+  border-radius: 10px;
+  width: 100%;
+}
+.confirmProject > div {
+  justify-content: end;
+  margin-top: 10px;
+}
+.syncIntro {
+  display: flex;
+  gap: 13px;
+  margin: 18px 0 12px;
+}
+.syncIntro > span {
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: #fff0e7;
+  min-width: 44px;
+  height: 44px;
+}
+.syncIntro small {
+  margin-top: 4px;
+}
+.syncButton {
+  width: 100%;
+  margin-top: 12px;
+}
+.joinLibrary {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 20px;
+}
+.disconnect {
+  display: flex;
+  margin: 18px auto 0;
+}
+@media (max-width: 1140px) {
+  .openProjects span,
+  .header .actions .divider {
+    display: none;
+  }
+  .openProjects {
+    min-width: 30px;
+  }
+  .header .actions {
+    gap: 9px;
+  }
+}
+@media (min-width: 761px) and (max-width: 940px) {
+  .header nav {
+    position: static;
+    transform: none;
+    gap: 7px;
+  }
+  .header nav button {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .header .actions .dark {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 410px) {
+  .header .actions {
+    gap: 3px;
+  }
+  .projectTools button {
+    padding-inline: 1px;
+    font-size: 12px;
+  }
+  .codeTools button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 355px) {
+  .header .logo {
+    font-size: 0;
+    gap: 0;
+  }
+  .projectTabs button svg,
+  .projectTools button svg {
+    display: none;
+  }
+}

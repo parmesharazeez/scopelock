@@ -8,7 +8,7 @@ ScopeLock helps a freelancer check a website request before quoting. It keeps th
 
 ## Try the demo
 
-Start on the [homepage](https://scopelock-codeflux.vercel.app/). Use the interactive example to see how choosing chat orders or website checkout changes the deliverables. **Review a request** opens the new request editor. **Open dashboard** resumes this tab’s project or opens the sample on a first visit.
+Start on the [homepage](https://scopelock-codeflux.vercel.app/). Use the interactive example to see how choosing chat orders or website checkout changes the deliverables. **Review a request** opens the new request editor. **Open dashboard** resumes the last project saved in this browser or opens the sample on a first visit.
 
 ### Inside the [dashboard](https://scopelock-codeflux.vercel.app/dashboard)
 
@@ -27,9 +27,18 @@ Try “We need a website. Use Stripe or PayPal. Budget 20,000 to 30,000 INR. We 
 
 ## Compare a quote with later changes
 
-Save a baseline from the dashboard before agreeing on a quote. Each project can keep one baseline in the current tab. As you review replies and edit decisions, ScopeLock tracks added, changed and reopened decisions as well as newly excluded work and removed exclusions. **Copy client update** prepares a message for the client without sending it.
+Save a baseline from the dashboard before agreeing on a quote. Each project can keep one saved baseline. As you review replies and edit decisions, ScopeLock tracks added, changed and reopened decisions as well as newly excluded work and removed exclusions. **Copy client update** prepares a message for the client without sending it.
 
-The comparison uses confirmed decisions and exclusions only. Manual export edits, checklist progress, notes and unconfirmed suggestions stay separate. Editing the original request retains the baseline. Starting a different project or clearing this one removes it. Use **Replace baseline** after agreeing on a revised scope.
+The comparison uses confirmed decisions and exclusions only. Manual export edits, checklist progress, notes and unconfirmed suggestions stay separate. Editing the original request retains the baseline. Starting a new request keeps the previous project and its baseline available under **Projects**. Clearing a project deletes its baseline. Use **Replace baseline** after agreeing on a revised scope.
+
+## Reopen a project or sync another device
+
+Each reviewed request is saved automatically in this browser. Open **Projects** (the folder icon on a phone) to switch projects, download a backup or import a copy. Backups contain the full project in plain text. The old single-tab project migrates when you reload a tab that still has its session data. Clearing site data or ending a private browsing session can remove local projects.
+
+1. Open **Projects → Sync devices → Create sync code** on a trusted device. This uploads an encrypted copy of all projects. Keep the code in a password manager. Anyone with the code can read, edit and delete your projects. There is no account recovery.
+2. On the other device, open the same site, choose **Projects → Sync devices**, paste the code and choose **Connect device**. This combines projects from both devices. Open the project you want from **Saved**.
+3. Wait for **Projects synced** before switching devices. Edits save locally first. Sync runs after edits, on reopening the dashboard, on focus and when connectivity returns. Use **Sync now** for an immediate refresh. Concurrent edits preserve both versions. Deletions propagate to connected devices.
+4. **Disconnect this browser** removes synced projects and the code from this browser after sync. The encrypted cloud copy and other devices stay connected. The code and local project data are accessible to anyone using the same browser profile.
 
 ## Try Gemini on Vercel
 
@@ -59,7 +68,7 @@ The browser tests start the local server if needed. Set BASE to a deployed URL w
 
 The primary demo runs on Vercel with the Next.js preset. Use the Vercel CLI with the linked project to publish changes via vercel deploy --prod. The production demo checks new requests, edits and client replies with Gemini by default. **Review changes** checks just the reply. Select the changes you want to apply or save the reply as a note.
 
-A browser-only export is available via npm run build:static. For project hosting, run NEXT_PUBLIC_BASE_PATH=/scopelock npm run build:static and serve out/ at that path. Static exports omit the optional API. Add an empty .nojekyll to the exported directory when hosting on GitHub Pages.
+A browser-only export is available via npm run build:static. For project hosting, run NEXT_PUBLIC_BASE_PATH=/scopelock npm run build:static and serve out/ at that path. Static exports support local projects and backup files only. They omit Gemini and device sync. Add an empty .nojekyll to the exported directory when hosting on GitHub Pages.
 
 ## How the review works
 
@@ -67,17 +76,22 @@ A browser-only export is available via npm run build:static. For project hosting
 - lib/scope.ts recognizes common English website requests. Rules keep exact quotes and source sentences, flag tentative or conflicting details and separate exclusions. The eight fields cover project type, main feature, budget, launch date, visual style, user journey, scope size and content responsibility.
 - Ordering and booking each have two possible builds. Other topics use an open question. A fixed dependency order prioritizes the core feature and workflow before styling.
 - Users approve reply changes individually. The preview and the apply action use the same proposed scope. Matching exclusions can reopen earlier decisions, including when a reply requests a payment method that was previously excluded. Confirmed values populate a draft. Open decisions appear separately. Recalculating a brief after a scope change resets manual export edits and checkmarks.
-- The current project is stored in sessionStorage for this tab. Remove confidential details before pasting. Clear project restores the sample. Questions are copied manually. The app never sends a message to a client.
+- Projects and the optional sync code use localStorage. Remove confidential details before pasting. Clear project restores the sample. Questions are copied manually. The app never sends a message to a client.
 
-## Optional server integration
+## Optional server integrations
 
-Copy .env.example to .env.local and set GEMINI_API_KEY on the server to enable Gemini. **Review request** and **Review changes** send only the displayed message or reply to Google through the server when **Review with Gemini** is selected (on by default). Turning it off keeps both requests and replies local for this tab, including after a refresh. Opening a sample or typing does not send the message. The server sends numbered sentences, validates structured output with Zod, checks each quoted span against its cited sentence and labels new suggestions unclear. The server retries a temporary provider error (502, 503 or 504) at most once within the original 15-second window. Both attempts count toward the same limit. Quota errors, timeouts and unverifiable answers fall back to local rules. Production uses Gemini 3.1 Flash-Lite. A per-instance guard allows eight Gemini requests per address and 40 total requests per minute on a warm server instance. These limits reset on cold starts and do not span instances. Set provider quotas separately for spend control.
+For cloud sync, connect a private Vercel Blob store to the deployment and set the server-only BLOB_READ_WRITE_TOKEN. The production site uses private storage in Mumbai. Local development needs a separate token for a testing store to exercise real sync. The browser tests mock storage by default.
+
+The browser generates a 256-bit code, encrypts the library with AES-GCM and sends a derived credential to /api/projects. The server hashes that credential to locate a private blob and uses conditional writes to detect conflicting revisions. Each request is limited to 3 MB including encryption overhead. Larger libraries need to be reduced after exporting backups. Per-instance request limits are best-effort and reset on cold starts. Sync is independent of the Gemini review setting.
+
+
+Copy .env.example to .env.local and set GEMINI_API_KEY on the server to enable Gemini. **Review request** and **Review changes** send only the displayed message or reply to Google through the server when **Review with Gemini** is selected (on by default). Turning it off disables Google review for this tab, including after a refresh. Opening a sample or typing does not send the message. The server sends numbered sentences, validates structured output with Zod, checks each quoted span against its cited sentence and labels new suggestions unclear. The server retries a temporary provider error (502, 503 or 504) at most once within the original 15-second window. Both attempts count toward the same limit. Quota errors, timeouts and unverifiable answers fall back to local rules. Production uses Gemini 3.1 Flash-Lite. A per-instance guard allows eight Gemini requests per address and 40 total requests per minute on a warm server instance. These limits reset on cold starts and do not span instances. Set provider quotas separately for spend control.
 
 ## Limits and verification
 
-English pattern matching can miss unusual phrasing, misunderstand negation or mistake a product price for a budget. Each field holds one decision, so check complex or multi-feature requests manually. The date checks flag ambiguous numeric dates and impossible days in common named, numeric and ISO dates. The app does not resolve regional or relative dates or validate every date format. Exclusion checks cover common project, feature and workflow terms. Review manual edits before sharing. Source matches show evidence, not proof of meaning. Drafts do not sync across devices. Use download before closing a tab.
+English pattern matching can miss unusual phrasing, misunderstand negation or mistake a product price for a budget. Each field holds one decision, so check complex or multi-feature requests manually. The date checks flag ambiguous numeric dates and impossible days in common named, numeric and ISO dates. The app does not resolve regional or relative dates or validate every date format. Exclusion checks cover common project, feature and workflow terms. Review manual edits before sharing. Source matches show evidence, not proof of meaning. Unsubmitted text in a dialog is not saved.
 
-The automated tests include 20 labeled example messages, targeted checks for exclusions, conflicting dates and invalid model evidence, baseline comparisons, and nineteen browser scenarios at desktop and phone sizes. These are regression checks. The proposed freelancer study and an independent accuracy benchmark have not been run.
+The automated tests include 20 labeled example messages, targeted checks for exclusions, conflicting dates and invalid model evidence, baseline comparisons, and twenty-two browser scenarios at desktop and phone sizes. These are regression checks. The proposed freelancer study and an independent accuracy benchmark have not been run.
 
 ## Credits
 

@@ -31,7 +31,7 @@ test("The homepage explains scope and compares two builds without posting a mess
     await page.getByRole("button", { name: "Open menu" }).click();
   await page.getByRole("link", { name: "FAQ" }).click();
   await page.getByText("Where does my client’s message go?").click();
-  await expect(page.getByText(/Your project stays in this tab/)).toBeVisible();
+  await expect(page.getByText(/Projects save automatically in this browser/)).toBeVisible();
   expect(requests).toEqual([]);
 });
 test("Start a review, visit home, resume work and cancel a fresh request safely", async ({

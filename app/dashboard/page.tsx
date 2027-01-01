@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { previewReply } from "../../lib/reply";
-import { compareScope, snapshot, type Baseline } from "../../lib/baseline";
+import { compareScope, snapshot } from "../../lib/baseline";
 import { BaselineCard, BaselineReview } from "./baseline";
 import { ReplyImpact } from "./reply-impact";
 import {
@@ -20,6 +20,7 @@ import {
   MessagesSquare,
   FileText,
   CircleHelp,
+  FolderOpen,
   PenLine,
   MessageSquareText,
   ChevronRight,
@@ -77,21 +78,12 @@ import {
   type Status,
 } from "../../lib/scope";
 
-type Project = Analysis & {
-  baseline?: Baseline;
-  title: string;
-  request: string;
-  replies: string[];
-  questions: Partial<Record<Key, string>>;
-  body?: string;
-  tasks?: string;
-  includeChecklist?: boolean;
-  checked: number[];
-  demo: boolean;
-  ai?: "checked" | "fallback";
-};
+import type { Project } from "../../lib/projects";
+import { useProjects } from "./use-projects";
+import { ProjectLibrary, saveLabel } from "./project-library";
 type Tab = "Review" | "Questions" | "Brief";
 type Modal =
+  | "projects"
   | "ai"
   | "baseline"
   | "samples"
@@ -161,7 +153,7 @@ function artwork(file: string) {
 }
 const sampleIcons = [ShoppingBag, CalendarCheck2, Camera, CakeSlice];
 const initial = make(sample, undefined, true);
-const storage = "scopelock:tab:v1";
+
 const reviewModeKey = "scopelock:request-gemini";
 const stateIcon = {
   Confirmed: CheckCircle2,
@@ -319,7 +311,7 @@ export default function Page() {
   const [pending, propose] = useState<Analysis>(initial);
   const [approved, approve] = useState<string[]>([]);
   const [notice, notify] = useState("");
-  const [ready, loaded] = useState(false);
+
   const [available, enable] = useState<boolean | null>(
     process.env.NEXT_PUBLIC_STATIC ? false : null,
   );
@@ -338,14 +330,19 @@ export default function Page() {
   const [manual, manualReply] = useState<Key>("flow");
   const [value, write] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const projects = useProjects(
+    initial,
+    p,
+    replace,
+    flash,
+    (!!modal && modal !== "projects") ||
+      editingBody ||
+      editingTasks ||
+      tab === "Questions",
+  );
   useEffect(() => {
     try {
       setGeminiEnabled(sessionStorage.getItem(reviewModeKey) !== "false");
-      const saved = sessionStorage.getItem(storage);
-      if (saved) {
-        const project: Project = JSON.parse(saved);
-        set({ ...project, ...reconcileExclusions(project) });
-      }
     } catch {}
     const here = new URL(window.location.href);
     if (here.searchParams.get("new") === "1") {
@@ -353,7 +350,7 @@ export default function Page() {
       here.searchParams.delete("new");
       window.history.replaceState(window.history.state, "", here.toString());
     }
-    loaded(true);
+
     if (process.env.NEXT_PUBLIC_STATIC) return;
     const controller = new AbortController();
     let active = true;
@@ -376,14 +373,6 @@ export default function Page() {
       controller.abort();
     };
   }, []);
-  useEffect(() => {
-    if (ready)
-      try {
-        sessionStorage.setItem(storage, JSON.stringify(p));
-      } catch {
-        flash("Tab storage unavailable. Download your brief before leaving.");
-      }
-  }, [ready, p]);
   function flash(msg: string) {
     notify(msg);
     if (timer.current) clearTimeout(timer.current);
@@ -492,13 +481,15 @@ export default function Page() {
   function close() {
     if (!busy) show(null);
   }
-  function replace(project: Project) {
+  function replace(project: Project, background = false) {
     remember(null);
     set(project);
     mark(true);
     sortOpen(false);
-    navigate("Review");
-    show(null);
+    if (!background) {
+      navigate("Review");
+      show(null);
+    }
   }
   async function review() {
     if (busy || available === null || !text.trim()) return;
@@ -565,6 +556,7 @@ export default function Page() {
       return;
     }
     if (modal !== "reply") {
+      if (modal === "new") projects.fresh();
       replace({
         ...make(
           text.trim(),
@@ -782,6 +774,17 @@ export default function Page() {
           </nav>
           <div className="actions">
             <button
+              className="openProjects"
+              title="Projects"
+              aria-label="Projects"
+              onClick={() => show("projects")}
+            >
+              <FolderOpen size={21} />
+              <span>Projects</span>
+              {(projects.status === "failed" ||
+                projects.status === "offline") && <i />}
+            </button>
+            <button
               className="icon"
               title="How it works"
               aria-label="How it works"
@@ -798,6 +801,14 @@ export default function Page() {
         </div>
       </header>
       <main className={preview ? "previewing" : undefined}>
+        {projects.status === "failed" && (
+          <div role="alert" className="shell saveProblem">
+            {projects.error}{" "}
+            <button className="link" onClick={() => show("projects")}>
+              Open Projects
+            </button>
+          </div>
+        )}
         <div className="projectBanner">
           <div className="shell projectGrid">
             <div className="projectName">
@@ -1436,7 +1447,7 @@ export default function Page() {
         <footer className="shell">
           <span>
             <ShieldCheck />
-            Saved in this tab only
+            {saveLabel(projects)}
           </span>
           <button className="plain" onClick={() => show("clear")}>
             <Trash2 />
@@ -1448,6 +1459,11 @@ export default function Page() {
         <div role="status" className="toast">
           {notice}
         </div>
+      )}
+      {modal === "projects" && (
+        <ModalBox title="Projects" close={close}>
+          <ProjectLibrary projects={projects} project={p} />
+        </ModalBox>
       )}
       {modal === "baseline" && (
         <ModalBox
@@ -1471,7 +1487,7 @@ export default function Page() {
                 baseline: { ...snapshot(p), saved: new Date().toISOString() },
               });
               close();
-              flash("Baseline saved in this tab");
+              flash("Baseline saved");
             }}
           />
         </ModalBox>
@@ -1539,7 +1555,7 @@ export default function Page() {
             <p>
               Try the Bakery sample and select <b>Review request</b>. Gemini
               checks requests and client replies by default. Turn it off before
-              reviewing to keep both local in this tab.
+              reviewing to skip Google’s check.
             </p>
           )}
           <h3>2. Resolve open decisions</h3>
@@ -1552,8 +1568,9 @@ export default function Page() {
           <h3>3. Share your brief</h3>
           <p>
             Edit the brief and checklist, copy them or download a text file.
-            Save a PDF using Print. Your project stays in this tab until you
-            replace or clear it.
+            Save a PDF using Print. Projects save automatically in this browser.
+            Open <b>Projects</b> to switch projects, back up a copy
+            {!process.env.NEXT_PUBLIC_STATIC && " or sync devices"}.
           </p>
           <button className="dark full" onClick={close}>
             Got it
@@ -1563,10 +1580,16 @@ export default function Page() {
       {modal === "clear" && (
         <ModalBox title="Clear this project?" close={close}>
           <p>
-            This removes your request, replies, baseline and edits from this tab
+            This deletes this project’s request, replies, baseline and edits
+            {projects.library.code
+              ? " on all synced devices"
+              : " in this browser"}{" "}
             and restores the sample.
           </p>
-          <button className="dark full" onClick={() => replace(initial)}>
+          <button
+            className="dark full"
+            onClick={() => projects.remove(projects.active?.id)}
+          >
             Clear and restore sample
           </button>
         </ModalBox>
@@ -1688,23 +1711,15 @@ export default function Page() {
               )}
               <small>{text.length} / 5000</small>
             </div>
-            {modal !== "reply" &&
-              (modal === "edit" ||
-                !p.demo ||
-                p.replies.length > 0 ||
-                p.baseline ||
-                dirty ||
-                keys.some((k) => p.items[k].manual) ||
-                Object.keys(p.questions).length > 0) && (
-                <p className="warning">
-                  Reviewing this message replaces the current project and its
-                  edits.
-                  {p.baseline &&
-                    (modal === "edit"
-                      ? " Your baseline will stay available."
-                      : " The saved baseline will also be cleared.")}
-                </p>
-              )}
+            {modal === "new" && projects.active && (
+              <p>Your current project and baseline will stay in Projects.</p>
+            )}
+            {modal === "edit" && (
+              <p className="warning">
+                Reviewing this message replaces the current request, replies and
+                edits.{p.baseline && " Your baseline will stay available."}
+              </p>
+            )}
             {available ? (
               <label className="check aiMode">
                 <Sparkles />
@@ -1713,9 +1728,9 @@ export default function Page() {
                   <small id="reviewPrivacy">
                     {useAI
                       ? modal === "reply"
-                        ? "On review, only this reply goes to Google. Turn off to keep requests and replies local in this tab."
-                        : "On review, this message goes to Google. Turn off to keep requests and replies local in this tab."
-                      : "Requests and replies stay in this tab."}
+                        ? "On review, only this reply goes to Google. Turn off to skip Google’s check."
+                        : "On review, this message goes to Google. Turn off to skip Google’s check."
+                      : "Google’s check is off for this tab."}
                   </small>
                 </span>
                 <input

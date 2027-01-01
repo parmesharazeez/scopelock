@@ -116,7 +116,7 @@ export function BaselineReview({
         <p>
           {replacing
             ? "This replaces your previous baseline and clears the comparison. "
-            : "Save a copy of the confirmed decisions and exclusions in this tab. "}
+            : "Save a copy of the confirmed decisions and exclusions with this project. "}
           You can keep editing the project.
         </p>
         <SavedRows saved={current} />

@@ -52,8 +52,8 @@ const faqs = [
   [
     "Where does my client’s message go?",
     process.env.NEXT_PUBLIC_STATIC
-      ? "Your project stays in this tab and survives a refresh. This version reviews messages in your browser."
-      : "Your project stays in this tab and survives a refresh. When available, Gemini is on by default. Clicking Review request or Review changes sends only the displayed message or reply through our server to Google. Remove private details first. Turn off Review with Gemini to keep both local in this tab.",
+      ? "Projects save automatically in this browser, even after you close the tab. This version reviews messages in your browser."
+      : "Projects save automatically in this browser, even after you close the tab. Open Projects → Sync devices to sync an encrypted copy using a private code. Gemini is on by default when available. Clicking Review request or Review changes sends only the displayed message or reply through our server to Google. Remove private details first. Turn off Review with Gemini to skip Google’s check.",
   ],
   [
     "What if the client changes the scope?",

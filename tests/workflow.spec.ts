@@ -383,7 +383,7 @@ test("Editing the request keeps the baseline while a new project clears it and f
     .getByLabel("Client message")
     .fill("A site for a clinic. Launch June 31.");
   await expect(page.getByRole("dialog")).toContainText(
-    "baseline will also be cleared",
+    "baseline will stay in Projects",
   );
   await btn("Review request").click();
   await expect(btn(/^Save baseline/)).toBeVisible();
